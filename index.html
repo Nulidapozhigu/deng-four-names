@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>一个人，四个名</title>
+<link rel="preconnect" href="https://fonts.loli.net" />
+<link href="https://fonts.loli.net/css2?family=JetBrains+Mono:wght@400;600;700&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+/* ===========================================
+   0. BASE & VIEWPORT LOCK (100DVH NO SCROLL)
+   =========================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #121315;
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+:root {
+  --font-serif: 'Noto Serif SC', 'Source Han Serif SC', 'STZhongsong', 'Songti SC', 'SimSun', serif;
+  --font-brush: 'Ma Shan Zheng', 'STKaiti', 'KaiTi', 'Kaiti SC', serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+}
+
+/* ===========================================
+   1. MINIMAL PRESENTER HUD (AUTO-FADE CORNER)
+   =========================================== */
+.presenter-hud {
+  position: fixed;
+  right: clamp(0.8rem, 1.8vw, 1.4rem);
+  bottom: clamp(0.65rem, 1.4vh, 1.1rem);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.26rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(18, 16, 15, 0.78);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(235, 220, 195, 0.18);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  opacity: 0.28;
+  transition: opacity 0.25s ease;
+}
+
+.presenter-hud:hover {
+  opacity: 0.96;
+}
+
+.presenter-hud button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(242, 232, 213, 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.28rem 0.52rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.presenter-hud button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.presenter-hud .page-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(235, 220, 195, 0.78);
+  padding: 0 0.35rem;
+  min-width: 3.1rem;
+  text-align: center;
+}
+
+/* ===========================================
+   2. SHARED SLIDE & AGED PAPER MATERIALITY
+   =========================================== */
+.slide {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: none;
+}
+
+.slide.active {
+  display: flex;
+  animation: slideEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideEnter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.texture-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Shared Aged Xuan-Paper Surface (P1 & P2) */
+.aged-paper {
+  --ink: #221b15;
+  --ink-soft: #594b3d;
+  --vermilion: #a4241c;
+  --vermilion-faded: rgba(154, 42, 34, 0.42);
+  background-color: #e5d8bc;
+  background-image:
+    radial-gradient(ellipse 92% 88% at 50% 48%, rgba(248, 240, 220, 0.58) 0%, rgba(226, 211, 178, 0.25) 56%, rgba(138, 108, 68, 0.42) 100%),
+    radial-gradient(circle at 14% 18%, rgba(146, 106, 56, 0.16) 0%, transparent 28%),
+    radial-gradient(circle at 86% 82%, rgba(132, 92, 48, 0.2) 0%, transparent 32%),
+    radial-gradient(circle at 76% 14%, rgba(162, 124, 72, 0.12) 0%, transparent 22%);
+  color: var(--ink);
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.6rem, 3.6vh, 2.8rem) clamp(1.8rem, 4.5vw, 4rem) clamp(1.6rem, 3.6vh, 2.8rem) clamp(2.6rem, 5.5vw, 5rem);
+}
+
+.aged-paper .paper-fiber {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.72;
+}
+
+.aged-paper .paper-mottle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='500' height='500'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.016' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0.35 0 0 0 0.42  0 0.28 0 0 0.30  0 0 0.16 0 0.16  0 0 0 0.28 0'/%3E%3C/filter%3E%3Crect width='500' height='500' filter='url(%23m)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+}
+
+/* Left Traditional Thread-Binding Holes */
+.thread-binding {
+  position: absolute;
+  left: clamp(0.75rem, 1.8vw, 1.55rem);
+  top: 10%;
+  bottom: 10%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.thread-binding::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 1.5px;
+  background: linear-gradient(180deg, rgba(95, 74, 48, 0.45), rgba(95, 74, 48, 0.18), rgba(95, 74, 48, 0.45));
+}
+
+.bind-hole {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #5b4936 0%, #2b2117 75%);
+  box-shadow: 0 1px 0 rgba(255, 248, 228, 0.55), inset 0 1px 3px rgba(0, 0, 0, 0.65);
+  position: relative;
+  z-index: 2;
+}
+
+.bind-hole::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  width: clamp(12px, 1.8vw, 24px);
+  height: 2px;
+  background: rgba(88, 67, 44, 0.5);
+  box-shadow: 0 1px 1px rgba(255, 248, 230, 0.35);
+}
+
+/* Shared 朱丝栏 Double Frame */
+.folio-frame {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1220px;
+  height: 100%;
+  max-height: min(88vh, 730px);
+  margin: 0 auto;
+  border: 2px solid var(--vermilion-faded);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+}
+
+.folio-inner {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid rgba(154, 42, 34, 0.28);
+  padding: clamp(0.9rem, 2.2vw, 1.75rem) clamp(1.1rem, 2.6vw, 2.2rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.folio-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(154, 42, 34, 0.3);
+  padding-bottom: clamp(0.45rem, 1vh, 0.75rem);
+  gap: 1rem;
+}
+
+.doc-code {
+  font-family: var(--font-serif);
+  font-size: clamp(0.75rem, 1.05vw, 0.92rem);
+  color: var(--vermilion);
+  letter-spacing: 0.16em;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.folio-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(154, 42, 34, 0.25);
+  padding-top: clamp(0.4rem, 1vh, 0.7rem);
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  color: var(--ink-soft);
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.82rem;
+  border: 1px solid rgba(164, 36, 28, 0.48);
+  color: var(--vermilion);
+  background: rgba(164, 36, 28, 0.06);
+  cursor: pointer;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.step-pill:hover {
+  background: var(--vermilion);
+  color: #f6ecd6;
+}
+
+/* ===========================================
+   3. PAGE 1: 封面 — 《一个人，四个名》
+   =========================================== */
+.p1-watermark {
+  position: absolute;
+  right: 13%;
+  top: 13%;
+  font-family: var(--font-serif);
+  font-size: clamp(6.5rem, 15vw, 12.5rem);
+  font-weight: 900;
+  color: rgba(110, 78, 42, 0.055);
+  letter-spacing: 0.1em;
+  pointer-events: none;
+  z-index: 2;
+  writing-mode: vertical-rl;
+}
+
+.p1-hero {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(1.2rem, 3.5vw, 3rem);
+  padding: clamp(0.8rem, 2vh, 1.6rem) 0 clamp(0.6rem, 1.6vh, 1.2rem);
+}
+
+.p1-title-block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 72%;
+}
+
+.p1-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: clamp(0.68rem, 0.92vw, 0.82rem);
+  letter-spacing: 0.18em;
+  color: var(--ink-soft);
+  margin-bottom: clamp(0.45rem, 1.2vh, 0.85rem);
+}
+
+.p1-kicker::before {
+  content: '';
+  width: clamp(18px, 2.4vw, 30px);
+  height: 1.5px;
+  background: var(--vermilion);
+}
+
+.p1-title-line {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: clamp(0.7rem, 1.8vw, 1.5rem);
+}
+
+.p1-title {
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 7.2vw, 6rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.06;
+  color: #1f1812;
+  mix-blend-mode: multiply;
+}
+
+.p1-title .num-accent {
+  color: var(--vermilion);
+}
+
+.p1-seal {
+  width: clamp(54px, 5.8vw, 76px);
+  height: clamp(54px, 5.8vw, 76px);
+  flex-shrink: 0;
+  margin-bottom: clamp(0.2rem, 0.6vh, 0.5rem);
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  transform: rotate(-6deg);
+}
+
+.p1-subtitle {
+  margin-top: clamp(0.65rem, 1.6vh, 1.15rem);
+  font-family: var(--font-serif);
+  font-size: clamp(0.92rem, 1.35vw, 1.18rem);
+  color: var(--ink-soft);
+  letter-spacing: 0.2em;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.p1-subtitle .dot {
+  color: var(--vermilion);
+  opacity: 0.65;
+}
+
+/* Traditional Pasted Vertical Title Slip (线装书封面题签) */
+.p1-cover-slip {
+  position: relative;
+  flex-shrink: 0;
+  background: linear-gradient(170deg, #f5eedb 0%, #e6d8b9 100%);
+  border: 1px solid rgba(118, 86, 48, 0.36);
+  padding: 5px;
+  box-shadow: 3px 6px 16px rgba(56, 38, 18, 0.16);
+  transform: rotate(0.7deg);
+}
+
+.p1-cover-slip-inner {
+  border: 1.5px solid rgba(164, 36, 28, 0.55);
+  padding: clamp(0.8rem, 1.8vh, 1.3rem) clamp(0.65rem, 1.2vw, 1rem);
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: clamp(0.5rem, 1vw, 0.85rem);
+}
+
+.slip-v-main {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 1.55vw, 1.35rem);
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  color: #211a14;
+}
+
+.slip-v-meta {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: clamp(0.66rem, 0.86vw, 0.78rem);
+  letter-spacing: 0.22em;
+  color: var(--ink-soft);
+  border-right: 1px dashed rgba(154, 42, 34, 0.32);
+  padding-right: clamp(0.4rem, 0.8vw, 0.65rem);
+  line-height: 1.55;
+}
+
+/* Bottom Four Archival Name Slips */
+.p1-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(0.7rem, 1.5vw, 1.25rem);
+  padding-bottom: clamp(0.65rem, 1.5vh, 1.1rem);
+}
+
+.name-slip {
+  position: relative;
+  background: linear-gradient(160deg, rgba(248, 241, 224, 0.78) 0%, rgba(230, 215, 184, 0.62) 100%);
+  border: 1px solid rgba(118, 86, 48, 0.34);
+  border-top: 3px solid rgba(154, 42, 34, 0.68);
+  padding: clamp(0.85rem, 1.7vw, 1.3rem) clamp(0.85rem, 1.6vw, 1.25rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.4rem, 1vh, 0.65rem);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(62, 42, 20, 0.08);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.25s ease, opacity 0.28s ease;
+}
+
+/* Cards 3 & 4 subtly foreshadow dark secret dossiers */
+.name-slip.secret-hint {
+  background: linear-gradient(160deg, rgba(40, 36, 32, 0.9) 0%, rgba(24, 23, 22, 0.94) 100%);
+  border-color: rgba(201, 164, 104, 0.35);
+  border-top-color: #c83326;
+  color: #efe6d4;
+}
+
+.name-slip:hover,
+.name-slip.focused {
+  transform: translateY(-7px);
+  box-shadow: 0 14px 28px rgba(48, 32, 14, 0.2);
+  border-color: var(--vermilion);
+}
+
+.name-slip.secret-hint:hover,
+.name-slip.secret-hint.focused {
+  border-color: #e05042;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+}
+
+.p1-cards.has-focus .name-slip:not(.focused) {
+  opacity: 0.48;
+  transform: scale(0.985);
+}
+
+.slip-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.slip-idx {
+  font-family: var(--font-serif);
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  font-weight: 700;
+  color: var(--vermilion);
+  letter-spacing: 0.1em;
+}
+
+.name-slip.secret-hint .slip-idx { color: #f07668; }
+
+.slip-loc {
+  font-family: var(--font-mono);
+  font-size: clamp(0.62rem, 0.82vw, 0.72rem);
+  color: var(--ink-soft);
+  border: 1px solid rgba(118, 86, 48, 0.3);
+  padding: 0.08rem 0.42rem;
+}
+
+.name-slip.secret-hint .slip-loc {
+  color: #c9a468;
+  border-color: rgba(201, 164, 104, 0.38);
+}
+
+.slip-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.55rem, 2.65vw, 2.25rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.15;
+}
+
+.slip-hook {
+  font-size: clamp(0.72rem, 0.94vw, 0.84rem);
+  color: var(--ink-soft);
+  line-height: 1.45;
+  padding-top: 0.35rem;
+  border-top: 1px dashed rgba(118, 86, 48, 0.26);
+}
+
+.name-slip.secret-hint .slip-hook {
+  color: #bfb5a3;
+  border-top-color: rgba(201, 164, 104, 0.22);
+}
+
+/* ===========================================
+   4. PAGE 2: 浅色旧档 — 字辈诗 + 邓先圣 → 邓希贤
+   =========================================== */
+.p2 .book-crease {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 42%;
+  width: 28px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent 0%, rgba(76, 52, 26, 0.11) 46%, rgba(255, 249, 232, 0.32) 52%, transparent 100%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.name-trail {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.45rem, 1vw, 0.9rem);
+  font-family: var(--font-serif);
+  font-size: clamp(0.74rem, 1vw, 0.88rem);
+  letter-spacing: 0.12em;
+}
+
+.name-trail span { opacity: 0.38; }
+.name-trail span.curr {
+  opacity: 1;
+  color: var(--vermilion);
+  font-weight: 900;
+  border-bottom: 1.5px solid var(--vermilion);
+  padding-bottom: 1px;
+}
+
+.poem-banner {
+  margin-top: clamp(0.65rem, 1.5vh, 1.1rem);
+  padding: clamp(0.6rem, 1.3vh, 0.95rem) clamp(0.9rem, 2vw, 1.6rem);
+  background: rgba(255, 249, 232, 0.4);
+  border: 1px solid rgba(154, 42, 34, 0.28);
+  border-left: 4px solid var(--vermilion);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.8rem, 2vw, 1.8rem);
+}
+
+.poem-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  flex-shrink: 0;
+}
+
+.poem-meta .label {
+  font-family: var(--font-serif);
+  font-size: clamp(0.78rem, 1.05vw, 0.94rem);
+  font-weight: 900;
+  color: var(--vermilion);
+  letter-spacing: 0.14em;
+}
+
+.poem-meta .sub {
+  font-size: clamp(0.64rem, 0.84vw, 0.75rem);
+  color: var(--ink-soft);
+}
+
+.poem-verses {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: clamp(0.5rem, 1.4vw, 1.35rem);
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 2.05vw, 1.72rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(34, 27, 21, 0.66);
+}
+
+.poem-group { display: inline-flex; align-items: center; gap: 0.08em; }
+.poem-group .ch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.42em;
+  height: 1.42em;
+}
+.poem-group .ch.hit {
+  color: var(--vermilion);
+  font-weight: 900;
+  border: 1.8px solid rgba(164, 36, 28, 0.78);
+  border-radius: 50%;
+  background: rgba(164, 36, 28, 0.06);
+}
+.poem-group .ch.self-hit {
+  background: rgba(164, 36, 28, 0.16);
+  box-shadow: 0 0 0 2px rgba(164, 36, 28, 0.15);
+}
+.poem-dot { color: rgba(154, 42, 34, 0.35); font-size: 0.7em; }
+
+.p2-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.82fr 1.18fr;
+  gap: clamp(1.2rem, 3vw, 2.8rem);
+  padding: clamp(0.75rem, 1.8vh, 1.35rem) 0;
+  align-items: center;
+}
+
+.p2-genealogy {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-right: 1px dashed rgba(110, 78, 48, 0.32);
+  padding-right: clamp(1rem, 2.4vw, 2.2rem);
+}
+
+.p2-sec-label {
+  font-family: var(--font-serif);
+  font-size: clamp(0.74rem, 1vw, 0.88rem);
+  color: var(--ink-soft);
+  letter-spacing: 0.2em;
+  margin-bottom: clamp(0.55rem, 1.4vh, 1rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.p2-sec-label::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--vermilion);
+  transform: rotate(45deg);
+  opacity: 0.8;
+}
+
+.gen-list { display: flex; flex-direction: column; gap: clamp(0.45rem, 1.15vh, 0.8rem); }
+
+.gen-item {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr auto;
+  align-items: center;
+  padding: clamp(0.42rem, 1vh, 0.68rem) clamp(0.65rem, 1.2vw, 1rem);
+  background: rgba(255, 249, 232, 0.36);
+  border: 1px solid rgba(122, 92, 58, 0.22);
+  border-left: 3px solid rgba(154, 42, 34, 0.45);
+}
+
+.gen-item.self {
+  background: rgba(164, 36, 28, 0.08);
+  border-color: rgba(164, 36, 28, 0.38);
+  border-left-color: var(--vermilion);
+}
+
+.gen-rel { font-size: clamp(0.7rem, 0.92vw, 0.82rem); color: var(--ink-soft); font-family: var(--font-serif); }
+.gen-name { font-family: var(--font-serif); font-size: clamp(1.05rem, 1.65vw, 1.4rem); font-weight: 700; letter-spacing: 0.16em; color: var(--ink); }
+.gen-name .zibei {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vermilion);
+  border: 1.5px solid rgba(164, 36, 28, 0.72);
+  border-radius: 50%;
+  width: 1.48em;
+  height: 1.48em;
+  margin: 0 0.08em;
+  font-weight: 900;
+}
+.gen-poem { font-family: var(--font-serif); font-size: clamp(0.66rem, 0.85vw, 0.78rem); color: var(--ink-soft); opacity: 0.78; }
+
+.gen-note {
+  margin-top: clamp(0.65rem, 1.5vh, 1.1rem);
+  font-family: var(--font-serif);
+  font-size: clamp(0.76rem, 1.02vw, 0.9rem);
+  line-height: 1.65;
+  color: var(--ink-soft);
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(110, 78, 48, 0.35);
+}
+.gen-note strong { color: var(--ink); }
+
+.p2-stage { height: 100%; display: flex; flex-direction: column; justify-content: center; position: relative; }
+
+.p2-name-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(1rem, 2.4vh, 1.8rem);
+  padding: clamp(1.2rem, 2.8vw, 2.2rem) clamp(1.2rem, 2.6vw, 2.1rem);
+  background: rgba(255, 249, 232, 0.28);
+  border: 1px solid rgba(122, 92, 58, 0.24);
+  min-height: clamp(230px, 42vh, 340px);
+}
+
+.p2-name-row { display: flex; align-items: center; justify-content: space-between; gap: clamp(1rem, 2.4vw, 2rem); }
+.old-name-wrap { position: relative; display: inline-block; padding: 0.2rem 0.5rem 0.2rem 0; }
+.old-name-meta { font-family: var(--font-mono); font-size: clamp(0.66rem, 0.88vw, 0.78rem); color: var(--ink-soft); letter-spacing: 0.1em; margin-bottom: 0.35rem; }
+.old-name-text { font-family: var(--font-serif); font-size: clamp(2.9rem, 6.4vw, 5.2rem); font-weight: 900; letter-spacing: 0.12em; color: #211a14; line-height: 1.05; mix-blend-mode: multiply; position: relative; transition: opacity 0.5s ease; }
+.p2.corrected .old-name-text { opacity: 0.52; }
+
+.brush-slash-svg { position: absolute; inset: -12% -10%; width: 120%; height: 124%; pointer-events: none; mix-blend-mode: multiply; overflow: visible; }
+.brush-path { fill: none; stroke: #a61e16; stroke-linecap: round; stroke-dasharray: 460; stroke-dashoffset: 460; opacity: 0; transition: stroke-dashoffset 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease; }
+.brush-path.stroke-2 { transition-delay: 0.2s; }
+.p2.corrected .brush-path { stroke-dashoffset: 0; opacity: 0.92; }
+
+.zhupi-head { flex: 1; display: flex; flex-direction: column; align-items: flex-start; opacity: 0; transform: translateY(10px); transition: all 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.34s; }
+.p2.corrected .zhupi-head { opacity: 1; transform: translateY(0); }
+.zhupi-tag { font-family: var(--font-mono); font-size: clamp(0.64rem, 0.85vw, 0.76rem); color: #8f221a; letter-spacing: 0.1em; margin-bottom: 0.2rem; }
+.zhupi-newname { font-family: var(--font-brush); font-size: clamp(2.3rem, 4.8vw, 3.8rem); color: #a61e16; line-height: 1.05; letter-spacing: 0.1em; mix-blend-mode: multiply; filter: url(#brush-rough); }
+
+.zhupi-quote-block { border-top: 1px dashed rgba(154, 42, 34, 0.3); padding-top: clamp(0.75rem, 1.8vh, 1.25rem); opacity: 0; transform: translateY(8px); transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.46s; }
+.p2.corrected .zhupi-quote-block { opacity: 1; transform: translateY(0); }
+.zhupi-quote { font-family: var(--font-serif); font-size: clamp(0.84rem, 1.15vw, 1.04rem); color: #8b2018; line-height: 1.65; border-left: 3px solid rgba(166, 30, 22, 0.55); padding-left: 0.9rem; }
+.zhupi-quote .by { display: block; margin-top: 0.35rem; font-size: clamp(0.72rem, 0.92vw, 0.84rem); color: var(--ink-soft); }
+
+.seal-cinnabar { position: absolute; right: clamp(0.8rem, 1.8vw, 1.4rem); top: clamp(0.75rem, 1.6vh, 1.2rem); width: clamp(60px, 6.4vw, 84px); height: clamp(60px, 6.4vw, 84px); mix-blend-mode: multiply; opacity: 0; transform: scale(1.7) rotate(-14deg); transition: transform 0.36s cubic-bezier(0.22, 1.25, 0.36, 1) 0.52s, opacity 0.22s ease 0.52s; pointer-events: none; }
+.p2.corrected .seal-cinnabar { opacity: 0.88; transform: scale(1) rotate(-7deg); }
+
+/* ===========================================
+   5. PAGE 3: 深炭密档 (时间轴 + 邓希贤→邓小平取舍交互)
+   =========================================== */
+.p3 {
+  --bg-dark: #111214;
+  --paper-ink: #efe6d4;
+  --muted: #9b9282;
+  --brass: #c9a468;
+  --crimson: #c83326;
+  background-color: var(--bg-dark);
+  background-image:
+    radial-gradient(ellipse 64% 64% at 32% 55%, rgba(214, 168, 98, 0.13) 0%, rgba(168, 124, 68, 0.04) 42%, rgba(8, 8, 10, 0.88) 100%),
+    radial-gradient(circle at 82% 20%, rgba(186, 48, 36, 0.08) 0%, transparent 40%);
+  color: var(--paper-ink);
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.6rem, 3.6vh, 2.8rem) clamp(1.8rem, 4.5vw, 4rem);
+  transition: background-image 0.6s ease;
+}
+
+.p3.stamped {
+  background-image:
+    radial-gradient(ellipse 62% 66% at 72% 58%, rgba(220, 176, 106, 0.17) 0%, rgba(168, 124, 68, 0.05) 42%, rgba(8, 8, 10, 0.88) 100%),
+    radial-gradient(circle at 24% 64%, rgba(200, 51, 38, 0.12) 0%, transparent 38%);
+}
+
+.p3 .dark-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cfilter id='dg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='280' height='280' filter='url(%23dg)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+  opacity: 0.45;
+}
+
+.p3-watermark { position: absolute; right: 6%; top: 12%; font-family: var(--font-serif); font-size: clamp(7rem, 16vw, 13rem); font-weight: 900; color: rgba(200, 51, 38, 0.045); letter-spacing: 0.18em; transform: rotate(-12deg); pointer-events: none; z-index: 2; }
+
+.p3-frame {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1220px;
+  height: 100%;
+  max-height: min(88vh, 730px);
+  margin: 0 auto;
+  border: 1px solid rgba(201, 164, 104, 0.25);
+  padding: clamp(0.95rem, 2.2vw, 1.85rem) clamp(1.1rem, 2.6vw, 2.2rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: rgba(20, 21, 24, 0.56);
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.55);
+}
+
+.p3-frame::before, .p3-frame::after { content: ''; position: absolute; width: 16px; height: 16px; border-color: var(--crimson); border-style: solid; }
+.p3-frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.p3-frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+.p3-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(201, 164, 104, 0.22); padding-bottom: clamp(0.45rem, 1vh, 0.75rem); }
+.p3-code { display: flex; align-items: center; gap: 0.65rem; font-family: var(--font-mono); font-size: clamp(0.68rem, 0.95vw, 0.82rem); color: var(--brass); letter-spacing: 0.12em; }
+.p3-code .secret-tag { background: rgba(200, 51, 38, 0.18); border: 1px solid rgba(200, 51, 38, 0.65); color: #f06e60; padding: 0.12rem 0.5rem; font-family: var(--font-serif); font-weight: 700; letter-spacing: 0.2em; }
+.p3 .name-trail span { color: var(--paper-ink); opacity: 0.34; }
+.p3 .name-trail span.curr { opacity: 1; color: #ef5e4f; border-bottom-color: #ef5e4f; }
+
+.p3-timeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(0.6rem, 1.6vw, 1.3rem); position: relative; padding: clamp(0.85rem, 2vh, 1.4rem) 0 clamp(0.65rem, 1.5vh, 1.1rem); border-bottom: 1px dashed rgba(201, 164, 104, 0.2); }
+.p3-timeline::before { content: ''; position: absolute; top: clamp(1.35rem, 2.7vh, 1.95rem); left: 2%; right: 2%; height: 1.5px; background: linear-gradient(90deg, rgba(201, 164, 104, 0.3) 0%, rgba(201, 164, 104, 0.45) 48%, rgba(200, 51, 38, 0.82) 100%); z-index: 1; }
+.t-node { position: relative; z-index: 2; padding-top: clamp(1rem, 2vh, 1.45rem); }
+.t-node::before { content: ''; position: absolute; top: clamp(0.28rem, 0.5vh, 0.35rem); left: 0; width: 10px; height: 10px; border-radius: 50%; background: #232220; border: 2px solid var(--brass); }
+.t-node.hot::before { background: var(--crimson); border-color: #f58174; box-shadow: 0 0 14px rgba(200, 51, 38, 0.78); }
+.t-date { font-family: var(--font-mono); font-size: clamp(0.7rem, 0.95vw, 0.84rem); color: var(--brass); font-weight: 700; }
+.t-node.hot .t-date { color: #f06e60; }
+.t-title { font-family: var(--font-serif); font-size: clamp(0.92rem, 1.25vw, 1.12rem); font-weight: 700; margin-top: 0.22rem; color: var(--paper-ink); }
+.t-sub { font-size: clamp(0.7rem, 0.9vw, 0.82rem); color: var(--muted); margin-top: 0.2rem; line-height: 1.45; }
+
+.p3-choice-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr auto 1fr; gap: clamp(1rem, 2.6vw, 2.2rem); align-items: center; padding: clamp(0.8rem, 2vh, 1.5rem) 0; }
+.dossier-card { position: relative; height: 100%; max-height: clamp(210px, 38vh, 305px); display: flex; flex-direction: column; justify-content: space-between; padding: clamp(1.1rem, 2.4vw, 1.9rem) clamp(1.2rem, 2.5vw, 2rem); overflow: hidden; transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.card-old { background: linear-gradient(155deg, #2b2722 0%, #1d1b18 100%); border: 1px solid rgba(201, 164, 104, 0.38); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48); cursor: pointer; }
+.p3.stamped .card-old { border-color: rgba(200, 51, 38, 0.32); background: linear-gradient(155deg, #1d1a18 0%, #141312 100%); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35); }
+.card-old.shake { animation: cardShake 0.28s ease; }
+@keyframes cardShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-4px, 2px); } 55% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
+
+.card-kicker { font-family: var(--font-mono); font-size: clamp(0.66rem, 0.88vw, 0.78rem); color: var(--brass); letter-spacing: 0.14em; display: flex; justify-content: space-between; align-items: center; }
+.risk-pill { padding: 0.12rem 0.5rem; border: 1px solid rgba(200, 51, 38, 0.55); color: #f27567; font-family: var(--font-serif); font-size: clamp(0.64rem, 0.84vw, 0.74rem); font-weight: 700; }
+.card-name-old { font-family: var(--font-serif); font-size: clamp(2.5rem, 5.2vw, 4.2rem); font-weight: 900; letter-spacing: 0.15em; color: #f0e5d1; line-height: 1.08; transition: opacity 0.4s ease; }
+.p3.stamped .card-name-old { opacity: 0.32; }
+.card-bullets { list-style: none; display: flex; flex-direction: column; gap: 0.35rem; font-size: clamp(0.74rem, 0.96vw, 0.88rem); color: #c2b8a6; line-height: 1.48; transition: opacity 0.4s ease; }
+.p3.stamped .card-bullets { opacity: 0.48; }
+.card-bullets li::before { content: '— '; color: var(--brass); }
+
+.stamp-retired { position: absolute; left: 50%; top: 50%; width: clamp(190px, 22vw, 275px); height: auto; transform: translate(-50%, -50%) scale(2.15) rotate(-18deg); opacity: 0; pointer-events: none; transition: transform 0.26s cubic-bezier(0.18, 1.35, 0.35, 1), opacity 0.16s ease; }
+.p3.stamped .stamp-retired { transform: translate(-50%, -50%) scale(1) rotate(-9deg); opacity: 0.95; }
+
+.choice-bridge { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; min-width: clamp(92px, 10vw, 130px); }
+.bridge-tag { font-family: var(--font-serif); font-size: clamp(0.7rem, 0.92vw, 0.84rem); color: var(--muted); letter-spacing: 0.1em; line-height: 1.45; transition: color 0.4s ease; }
+.p3.stamped .bridge-tag { color: #f0c987; }
+.bridge-arrow { width: clamp(56px, 6.5vw, 88px); height: 28px; overflow: visible; }
+.bridge-arrow path { fill: none; stroke: rgba(201, 164, 104, 0.32); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.45s ease, filter 0.45s ease; }
+.p3.stamped .bridge-arrow path { stroke: #e2493b; filter: drop-shadow(0 0 8px rgba(226, 73, 59, 0.6)); }
+
+.card-new { background: rgba(24, 24, 27, 0.55); border: 1px dashed rgba(201, 164, 104, 0.25); border-left: 4px solid rgba(201, 164, 104, 0.25); cursor: pointer; }
+.card-new-sealed { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.45rem; background: rgba(16, 17, 19, 0.78); transition: opacity 0.4s ease, visibility 0.4s ease; z-index: 3; }
+.card-new-sealed .seal-hint-title { font-family: var(--font-serif); font-size: clamp(1rem, 1.4vw, 1.25rem); color: rgba(201, 164, 104, 0.62); letter-spacing: 0.28em; }
+.card-new-sealed .seal-hint-sub { font-family: var(--font-mono); font-size: clamp(0.66rem, 0.85vw, 0.76rem); color: var(--muted); }
+.p3.stamped .card-new { background: linear-gradient(145deg, rgba(214, 170, 100, 0.13) 0%, rgba(28, 26, 22, 0.92) 68%); border: 1px solid rgba(201, 164, 104, 0.52); border-left: 4px solid var(--crimson); box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52), 0 0 44px rgba(214, 170, 100, 0.1); }
+.p3.stamped .card-new-sealed { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.card-name-new { font-family: var(--font-serif); font-size: clamp(2.8rem, 5.8vw, 4.7rem); font-weight: 900; letter-spacing: 0.16em; color: #fbf3e4; line-height: 1.06; text-shadow: 0 2px 24px rgba(235, 198, 130, 0.24); opacity: 0; transform: translateY(10px); transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.16s; }
+.p3.stamped .card-name-new { opacity: 1; transform: translateY(0); }
+
+.new-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1rem; border-top: 1px solid rgba(201, 164, 104, 0.22); padding-top: clamp(0.55rem, 1.3vh, 0.9rem); opacity: 0; transform: translateY(8px); transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.28s; }
+.p3.stamped .new-meta-grid { opacity: 1; transform: translateY(0); }
+.new-meta-item .k { font-size: clamp(0.62rem, 0.82vw, 0.72rem); color: var(--brass); letter-spacing: 0.08em; }
+.new-meta-item .v { font-family: var(--font-serif); font-size: clamp(0.76rem, 0.98vw, 0.9rem); color: #efe6d4; margin-top: 0.12rem; }
+
+.p3-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(201, 164, 104, 0.2); padding-top: clamp(0.4rem, 1vh, 0.7rem); font-size: clamp(0.68rem, 0.9vw, 0.8rem); color: var(--muted); }
+.p3 .step-pill { border-color: rgba(200, 51, 38, 0.65); color: #f48577; background: rgba(200, 51, 38, 0.12); }
+.p3 .step-pill:hover { background: var(--crimson); color: #fff; }
+
+/* ===========================================
+   6. PAGE 4: 深炭密档 — 1929 化名「邓斌」身份隔离 + 双面翻转
+   =========================================== */
+.p4 {
+  --bg-dark: #111214;
+  --paper-ink: #efe6d4;
+  --muted: #9b9282;
+  --brass: #c9a468;
+  --crimson: #c83326;
+  background-color: var(--bg-dark);
+  background-image:
+    radial-gradient(ellipse 64% 68% at 74% 52%, rgba(214, 168, 98, 0.14) 0%, rgba(168, 124, 68, 0.04) 44%, rgba(8, 8, 10, 0.88) 100%),
+    radial-gradient(circle at 18% 24%, rgba(186, 48, 36, 0.07) 0%, transparent 40%);
+  color: var(--paper-ink);
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.6rem, 3.6vh, 2.8rem) clamp(1.8rem, 4.5vw, 4rem);
+  transition: background-image 0.6s ease;
+}
+
+.p4.flipped {
+  background-image:
+    radial-gradient(ellipse 66% 68% at 74% 52%, rgba(200, 51, 38, 0.19) 0%, rgba(140, 42, 30, 0.06) 44%, rgba(8, 8, 10, 0.9) 100%),
+    radial-gradient(circle at 20% 78%, rgba(201, 164, 104, 0.08) 0%, transparent 38%);
+}
+
+.p4 .dark-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280'%3E%3Cfilter id='dg4'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='280' height='280' filter='url(%23dg4)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+  opacity: 0.45;
+}
+
+.p4 .name-trail span { color: var(--paper-ink); opacity: 0.34; }
+.p4 .name-trail span.curr { opacity: 1; color: #ef5e4f; border-bottom-color: #ef5e4f; }
+.p4 .step-pill { border-color: rgba(200, 51, 38, 0.65); color: #f48577; background: rgba(200, 51, 38, 0.12); }
+.p4 .step-pill:hover { background: var(--crimson); color: #fff; }
+
+.p4-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.56fr 0.46fr 1.28fr;
+  gap: clamp(0.9rem, 2vw, 1.8rem);
+  align-items: center;
+  padding: clamp(0.9rem, 2.2vh, 1.6rem) 0;
+}
+
+/* Left: Rear Anchor Card (Shanghai) */
+.p4-rear {
+  height: 100%;
+  max-height: clamp(255px, 48vh, 380px);
+  background: linear-gradient(160deg, rgba(32, 30, 27, 0.72) 0%, rgba(19, 18, 17, 0.88) 100%);
+  border: 1px solid rgba(201, 164, 104, 0.24);
+  padding: clamp(1rem, 2vw, 1.55rem) clamp(0.95rem, 1.8vw, 1.4rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.p4-rear-kicker {
+  font-family: var(--font-mono);
+  font-size: clamp(0.64rem, 0.84vw, 0.75rem);
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+
+.p4-rear-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #dfd5c2;
+  line-height: 1.1;
+}
+
+.p4-safe-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  align-self: flex-start;
+  padding: 0.2rem 0.62rem;
+  border: 1px solid rgba(201, 164, 104, 0.52);
+  background: rgba(201, 164, 104, 0.1);
+  color: #f0cc8b;
+  font-family: var(--font-serif);
+  font-size: clamp(0.7rem, 0.92vw, 0.84rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.p4-safe-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e5b869;
+}
+
+.p4-rear-note {
+  font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+  color: var(--muted);
+  line-height: 1.55;
+  border-top: 1px dashed rgba(201, 164, 104, 0.2);
+  padding-top: 0.65rem;
+}
+
+/* Middle: Identity Isolation Firewall (2 concise reasons) */
+.p4-firewall {
+  height: 100%;
+  max-height: clamp(275px, 52vh, 410px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(0.75rem, 1.8vh, 1.25rem);
+  padding: 0 clamp(0.35rem, 0.8vw, 0.7rem);
+}
+
+.p4-firewall::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  border-left: 2px dashed rgba(200, 51, 38, 0.52);
+  z-index: 1;
+}
+
+.fw-pill {
+  position: relative;
+  z-index: 2;
+  background: #1a1212;
+  border: 1.5px solid rgba(208, 62, 48, 0.78);
+  color: #f57d70;
+  padding: 0.34rem 0.9rem;
+  font-family: var(--font-serif);
+  font-size: clamp(0.84rem, 1.15vw, 1.02rem);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  box-shadow: 0 0 22px rgba(200, 51, 38, 0.18);
+}
+
+.fw-reasons {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.6rem, 1.4vh, 0.95rem);
+}
+
+.fw-item {
+  background: rgba(20, 19, 19, 0.94);
+  border: 1px solid rgba(201, 164, 104, 0.26);
+  border-left: 3px solid var(--crimson);
+  padding: clamp(0.55rem, 1.2vh, 0.85rem) clamp(0.65rem, 1.1vw, 0.95rem);
+}
+
+.fw-item .fw-t {
+  font-family: var(--font-serif);
+  font-size: clamp(0.78rem, 1.02vw, 0.92rem);
+  font-weight: 900;
+  color: #f3d299;
+  letter-spacing: 0.1em;
+}
+
+.fw-item .fw-d {
+  font-size: clamp(0.66rem, 0.86vw, 0.78rem);
+  color: #bfb5a3;
+  margin-top: 0.22rem;
+  line-height: 1.45;
+}
+
+/* Right: Dual-Identity 3D Flip Dossier Card */
+.p4-flip-wrap {
+  height: 100%;
+  max-height: clamp(275px, 52vh, 410px);
+  perspective: 1400px;
+  cursor: pointer;
+}
+
+.p4-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.p4.flipped .p4-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.p4-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  padding: clamp(1.15rem, 2.4vw, 1.95rem) clamp(1.25rem, 2.6vw, 2.15rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+/* Front: Public Cover Identity */
+.p4-front {
+  background: linear-gradient(148deg, #2d2822 0%, #1c1a17 100%);
+  border: 1px solid rgba(201, 164, 104, 0.46);
+  border-left: 4px solid var(--brass);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.52);
+}
+
+/* Back: Armed Uprising Reality */
+.p4-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(148deg, #321614 0%, #181111 100%);
+  border: 1px solid rgba(212, 66, 52, 0.52);
+  border-left: 4px solid var(--crimson);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.58), 0 0 42px rgba(200, 51, 38, 0.14);
+}
+
+.p4-face-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.p4-mode-tag {
+  font-family: var(--font-mono);
+  font-size: clamp(0.66rem, 0.88vw, 0.78rem);
+  letter-spacing: 0.14em;
+  color: var(--brass);
+}
+
+.p4-back .p4-mode-tag { color: #f5867a; }
+
+.p4-loc-pill {
+  font-family: var(--font-serif);
+  font-size: clamp(0.68rem, 0.88vw, 0.78rem);
+  padding: 0.14rem 0.58rem;
+  border: 1px solid rgba(201, 164, 104, 0.42);
+  color: #e8cda0;
+}
+
+.p4-back .p4-loc-pill {
+  border-color: rgba(212, 66, 52, 0.55);
+  color: #f79286;
+  background: rgba(200, 51, 38, 0.14);
+}
+
+.p4-hero-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: clamp(0.65rem, 1.5vw, 1.25rem);
+  margin: clamp(0.35rem, 0.9vh, 0.65rem) 0;
+}
+
+.p4-big-name {
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 5.2vw, 4.2rem);
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fbf3e4;
+  line-height: 1.06;
+}
+
+.p4-back .p4-big-name {
+  font-size: clamp(2.1rem, 4.1vw, 3.35rem);
+  letter-spacing: 0.1em;
+}
+
+.p4-role-badge {
+  font-family: var(--font-serif);
+  font-size: clamp(0.84rem, 1.15vw, 1.04rem);
+  font-weight: 700;
+  color: #f3d299;
+  border: 1px solid rgba(201, 164, 104, 0.48);
+  background: rgba(201, 164, 104, 0.1);
+  padding: 0.22rem 0.72rem;
+}
+
+.p4-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.38rem, 0.95vh, 0.68rem);
+  font-size: clamp(0.76rem, 1vw, 0.92rem);
+  color: #d4cab8;
+  line-height: 1.52;
+  border-top: 1px dashed rgba(201, 164, 104, 0.24);
+  padding-top: clamp(0.65rem, 1.4vh, 1rem);
+}
+
+.p4-back .p4-list {
+  border-top-color: rgba(212, 66, 52, 0.28);
+  color: #ebd9d2;
+}
+
+.p4-list li::before {
+  content: '— ';
+  color: var(--brass);
+}
+
+.p4-back .p4-list li::before {
+  color: #ef6354;
+}
+
+.p4-list strong { color: #fbf3e4; }
+
+.p4-flip-cue {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: clamp(0.64rem, 0.84vw, 0.74rem);
+  color: var(--brass);
+  opacity: 0.85;
+  padding-top: 0.4rem;
+}
+
+.p4-back .p4-flip-cue { color: #f0897d; }
+
+/* Distressed Crimson Uprising Stamp on Back Face */
+.stamp-uprising {
+  position: absolute;
+  right: clamp(0.9rem, 2vw, 1.6rem);
+  top: clamp(2.4rem, 5vh, 3.4rem);
+  width: clamp(72px, 7.6vw, 98px);
+  height: clamp(72px, 7.6vw, 98px);
+  opacity: 0;
+  transform: scale(1.75) rotate(-18deg);
+  transition: transform 0.34s cubic-bezier(0.22, 1.3, 0.36, 1) 0.42s, opacity 0.2s ease 0.42s;
+  pointer-events: none;
+}
+
+.p4.flipped .stamp-uprising {
+  opacity: 0.92;
+  transform: scale(1) rotate(-8deg);
+}
+
+/* ===========================================
+   7. PAGE 5: 古籍横卷展开 — 广安邓氏宗族名字图谱
+   =========================================== */
+.p5 {
+  --scroll-w: min(88vw, 1210px);
+  --scroll-h: min(82vh, 670px);
+  --gold: #b4925e;
+  --gold-deep: #8c6c3d;
+  --red-brand: #8e1e19;
+  --ink-dark: #201913;
+  background-color: #191410;
+  background-image:
+    radial-gradient(ellipse 75% 70% at 50% 50%, rgba(164, 122, 68, 0.16) 0%, rgba(42, 30, 20, 0.45) 55%, rgba(12, 9, 7, 0.94) 100%);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.6rem, 3.6vh, 2.8rem) clamp(1rem, 2.5vw, 2rem) clamp(1.6rem, 3.4vh, 2.6rem);
+  gap: clamp(0.6rem, 1.5vh, 1.1rem);
+}
+
+.p5 .wood-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='wg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.45' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23wg)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+.scroll-assembly {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--scroll-h);
+}
+
+/* Sculpted 3D Rosewood Rollers (紫檀卷轴 + 铜轴头) */
+.scroll-roller {
+  position: relative;
+  z-index: 20;
+  width: clamp(22px, 2.1vw, 30px);
+  height: calc(var(--scroll-h) + 34px);
+  border-radius: 5px;
+  background: linear-gradient(90deg, #1b0e08 0%, #5b321c 26%, #885131 46%, #452413 76%, #180c07 100%);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65), inset 0 0 4px rgba(255, 224, 178, 0.22);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+
+.scroll-roller:hover {
+  filter: brightness(1.08);
+}
+
+/* Protruding carved brass/jade roller finials (轴头) */
+.scroll-roller::before,
+.scroll-roller::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 78%;
+  height: 16px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #543d1f 0%, #c9a66b 38%, #ecd4a2 52%, #8e6c38 82%, #422f17 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.scroll-roller::before { top: -12px; border-bottom: 2px solid #2b1a0e; }
+.scroll-roller::after { bottom: -12px; border-top: 2px solid #2b1a0e; }
+
+/* Closed Scroll Tie & Vertical Label */
+.scroll-closed-cover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
+}
+
+.p5.unrolled .scroll-closed-cover {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.92);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.scroll-tie-ribbon {
+  width: clamp(90px, 9vw, 130px);
+  height: 16px;
+  background: linear-gradient(180deg, #b83327 0%, #7d1a14 100%);
+  border-top: 1px solid rgba(240, 198, 132, 0.55);
+  border-bottom: 1px solid rgba(240, 198, 132, 0.55);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  position: relative;
+}
+
+.scroll-tie-label {
+  background: linear-gradient(170deg, #f6efe0 0%, #e5d6b5 100%);
+  border: 1.5px solid #9c2b22;
+  padding: clamp(1rem, 2.2vh, 1.5rem) clamp(0.85rem, 1.4vw, 1.15rem);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.scroll-tie-title {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: clamp(1.15rem, 1.8vw, 1.55rem);
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  color: #211912;
+}
+
+.scroll-tie-cue {
+  font-family: var(--font-serif);
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  color: #9c2b22;
+  letter-spacing: 0.14em;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid rgba(156, 43, 34, 0.45);
+  background: rgba(156, 43, 34, 0.06);
+  white-space: nowrap;
+}
+
+/* Expanding Scroll Window (Center-Out Unroll WITHOUT Squishing Text) */
+.scroll-window {
+  position: relative;
+  width: 0;
+  height: 100%;
+  overflow: hidden;
+  transition: width 1.12s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
+}
+
+.p5.unrolled .scroll-window {
+  width: var(--scroll-w);
+}
+
+/* Fixed-width Inner Scroll Canvas centered inside expanding window */
+.scroll-canvas {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--scroll-w);
+  height: 100%;
+  background-color: #f3ecd9;
+  /* Silk brocade top/bottom edges + aged xuan-paper center */
+  background-image:
+    linear-gradient(180deg, #dfd2b2 0%, #dfd2b2 12px, #b4925e 12px, #b4925e 14px, transparent 14px, transparent calc(100% - 14px), #b4925e calc(100% - 14px), #b4925e calc(100% - 12px), #dfd2b2 calc(100% - 12px), #dfd2b2 100%),
+    radial-gradient(ellipse 90% 88% at 50% 48%, rgba(252, 248, 236, 0.72) 0%, rgba(235, 223, 194, 0.35) 65%, rgba(168, 138, 92, 0.34) 100%);
+  color: var(--ink-dark);
+  padding: clamp(1.35rem, 2.8vh, 2.1rem) clamp(1.4rem, 2.8vw, 2.5rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+/* Roller edge inner cast shadows onto paper */
+.scroll-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  box-shadow: inset 24px 0 26px -14px rgba(48, 28, 12, 0.45), inset -24px 0 26px -14px rgba(48, 28, 12, 0.45);
+}
+
+.scroll-canvas .paper-fiber {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='sn'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23sn)' opacity='0.18'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.7;
+}
+
+/* Inner Heritage Border with Corner Fretwork */
+.scroll-border {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  min-height: 0;
+  border: 2px solid rgba(142, 30, 25, 0.72);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.scroll-border-inner {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid rgba(180, 146, 94, 0.65);
+  padding: clamp(0.7rem, 1.6vh, 1.25rem) clamp(1rem, 2.2vw, 1.9rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+/* SVG Corner Fretwork (回纹角饰) */
+.fret-corner {
+  position: absolute;
+  width: clamp(22px, 2.4vw, 32px);
+  height: clamp(22px, 2.4vw, 32px);
+  pointer-events: none;
+  z-index: 12;
+}
+.fret-tl { top: -2px; left: -2px; }
+.fret-tr { top: -2px; right: -2px; transform: scaleX(-1); }
+.fret-bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+.fret-br { bottom: -2px; right: -2px; transform: scale(-1, -1); }
+
+/* Scroll Top Title + Poem Plaque */
+.scroll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid rgba(180, 146, 94, 0.45);
+  padding-bottom: clamp(0.45rem, 1.1vh, 0.85rem);
+}
+
+.scroll-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.scroll-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2.5vw, 2.15rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #1c1510;
+}
+
+.scroll-mini-seal {
+  width: clamp(32px, 3vw, 42px);
+  height: clamp(32px, 3vw, 42px);
+  mix-blend-mode: multiply;
+  flex-shrink: 0;
+}
+
+.scroll-poem-plaque {
+  border: 1.5px solid rgba(142, 30, 25, 0.42);
+  padding: clamp(0.28rem, 0.65vh, 0.46rem) clamp(0.7rem, 1.5vw, 1.2rem);
+  background: rgba(255, 252, 244, 0.58);
+  text-align: center;
+  box-shadow: inset 0 0 0 2px rgba(243, 236, 217, 0.9), inset 0 0 0 3px rgba(180, 146, 94, 0.48);
+}
+
+.scroll-poem-plaque .pl-t {
+  font-family: var(--font-serif);
+  font-size: clamp(0.62rem, 0.82vw, 0.74rem);
+  color: var(--gold-deep);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.scroll-poem-plaque .pl-v {
+  font-family: var(--font-serif);
+  font-size: clamp(0.84rem, 1.25vw, 1.08rem);
+  font-weight: 900;
+  color: #201913;
+  letter-spacing: 0.12em;
+  margin-top: 0.08rem;
+}
+
+.scroll-poem-plaque .pl-v .h { color: var(--red-brand); }
+
+/* Re-allocated 3-Zone Pedigree: ~24% Ancestors Stack | ~26% Anchor | ~50% Children Focus */
+.tree-flow {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.72fr auto 0.78fr auto 1.48fr;
+  align-items: stretch;
+  gap: clamp(0.4rem, 1.1vw, 0.95rem);
+  padding: clamp(0.6rem, 1.5vh, 1.1rem) 0;
+}
+
+.tree-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: clamp(0.4rem, 1vh, 0.7rem);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.p5.unrolled .tree-col { opacity: 1; transform: translateY(0); }
+.p5.unrolled .tree-col[data-g="1"] { transition-delay: 0.34s; }
+.p5.unrolled .tree-col[data-g="2"] { transition-delay: 0.52s; }
+.p5.unrolled .tree-col[data-g="3"] { transition-delay: 0.72s; }
+
+/* Generation Top Pill Badge */
+.gen-badge-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.22rem;
+  text-align: center;
+}
+
+.gen-pill {
+  padding: 0.18rem 0.72rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #bfa06c 0%, #9c7b47 100%);
+  color: #fffaf0;
+  font-family: var(--font-serif);
+  font-size: clamp(0.7rem, 0.92vw, 0.84rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  box-shadow: 0 2px 6px rgba(72, 48, 20, 0.16);
+}
+
+.gen-pill.anchor {
+  background: linear-gradient(180deg, #a6251f 0%, #7d1713 100%);
+  box-shadow: 0 3px 10px rgba(142, 30, 25, 0.32);
+}
+
+.gen-submeta {
+  font-size: clamp(0.62rem, 0.78vw, 0.72rem);
+  color: #6b5b47;
+  line-height: 1.35;
+}
+
+.gen-submeta strong { color: #201913; }
+.gen-submeta .warn { color: var(--red-brand); font-weight: 700; }
+
+/* Zone 1 (Left ~24%): Compact Vertical Ancestor Stack (曾祖 → 祖父 → 父亲) */
+.anc-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.22rem;
+}
+
+.anc-card {
+  flex: 1;
+  background: linear-gradient(90deg, #e7d9bc 0%, #e7d9bc 3.8rem, #fbf8ef 3.8rem, #fbf8ef 100%);
+  border: 1.5px solid #b4925e;
+  box-shadow: inset 0 0 0 2px rgba(251, 248, 239, 0.78), 0 3px 8px rgba(68, 46, 20, 0.07);
+  display: grid;
+  grid-template-columns: 3.8rem 1fr auto;
+  align-items: center;
+  padding-right: 0.65rem;
+}
+
+.anc-rel {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: clamp(0.64rem, 0.82vw, 0.74rem);
+  font-weight: 700;
+  color: #463522;
+  line-height: 1.3;
+  padding: 0 0.2rem;
+}
+
+.anc-info {
+  padding-left: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.anc-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 1.45vw, 1.28rem);
+  font-weight: 900;
+  color: #1c1510;
+  letter-spacing: 0.08em;
+}
+
+.anc-zi {
+  font-size: clamp(0.6rem, 0.76vw, 0.7rem);
+  color: #70604c;
+}
+
+.anc-gen-tag {
+  font-family: var(--font-serif);
+  font-size: clamp(0.62rem, 0.78vw, 0.72rem);
+  color: #6b5b47;
+  text-align: right;
+  line-height: 1.3;
+}
+
+.anc-gen-tag strong {
+  color: var(--red-brand);
+  font-weight: 900;
+}
+
+.anc-down {
+  display: flex;
+  justify-content: center;
+  color: #b4925e;
+  line-height: 1;
+}
+
+.anc-down svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Zone 2 (Middle ~26%): Iconic Deep Crimson Reference Card (十世 · 本人 · 邓先圣) */
+.ped-card.hero-anchor {
+  width: 100%;
+  flex: 1;
+  background: linear-gradient(165deg, #98211b 0%, #781612 100%);
+  border: 2px solid #c9a261;
+  box-shadow: inset 0 0 0 3px rgba(120, 22, 18, 0.85), inset 0 0 0 4px rgba(218, 184, 120, 0.52), 0 10px 24px rgba(96, 20, 16, 0.28);
+  color: #fff6e6;
+  padding: clamp(0.65rem, 1.4vh, 1rem) clamp(0.75rem, 1.3vw, 1.1rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.hero-anchor .ped-card-hd {
+  color: #f4d9a6;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(0.76rem, 0.96vw, 0.88rem);
+  letter-spacing: 0.12em;
+}
+
+.hero-anchor .ped-person {
+  font-family: var(--font-serif);
+  font-size: clamp(1.75rem, 3vw, 2.55rem);
+  font-weight: 900;
+  color: #f7dba8;
+  letter-spacing: 0.14em;
+  line-height: 1.12;
+}
+
+.hero-anchor .ped-later {
+  font-family: var(--font-serif);
+  font-size: clamp(0.8rem, 1.05vw, 0.96rem);
+  color: #fff0d8;
+  margin-top: 0.22rem;
+}
+
+.hero-anchor-meta {
+  width: 100%;
+  border-top: 1px solid rgba(244, 217, 166, 0.32);
+  padding-top: 0.5rem;
+  font-size: clamp(0.66rem, 0.84vw, 0.78rem);
+  line-height: 1.6;
+  color: rgba(255, 242, 222, 0.92);
+}
+
+/* Zone 3 (Right ~50% — MAIN FOCUS): 子女辈 (Two Generous Side-by-Side Branch Cards) */
+.children-focus-zone {
+  flex: 1;
+  background: linear-gradient(160deg, rgba(255, 252, 243, 0.78) 0%, rgba(238, 226, 198, 0.52) 100%);
+  border: 2px solid rgba(142, 30, 25, 0.48);
+  box-shadow: inset 0 0 0 3px rgba(252, 248, 236, 0.75), 0 10px 26px rgba(90, 42, 18, 0.12);
+  padding: clamp(0.7rem, 1.4vh, 1.05rem) clamp(0.85rem, 1.6vw, 1.3rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.6rem, 1.3vh, 0.95rem);
+}
+
+.children-focus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  border-bottom: 1px dashed rgba(142, 30, 25, 0.34);
+  padding-bottom: clamp(0.45rem, 1vh, 0.7rem);
+}
+
+.children-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.children-bar-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1rem, 1.45vw, 1.28rem);
+  font-weight: 900;
+  color: #1c1510;
+  letter-spacing: 0.1em;
+}
+
+.children-bar-offset {
+  font-size: clamp(0.68rem, 0.86vw, 0.78rem);
+  color: #6b5b47;
+}
+
+.no-zibei-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.7rem;
+  background: rgba(142, 30, 25, 0.1);
+  border: 1px solid rgba(142, 30, 25, 0.48);
+  color: var(--red-brand);
+  font-family: var(--font-serif);
+  font-size: clamp(0.72rem, 0.94vw, 0.86rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.no-zibei-badge .ghost-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45em;
+  height: 1.45em;
+  border: 1.5px dashed rgba(142, 30, 25, 0.55);
+  border-radius: 50%;
+  opacity: 0.75;
+  text-decoration: line-through;
+}
+
+.branch-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.7rem, 1.4vw, 1.15rem);
+}
+
+.branch-card {
+  background: linear-gradient(180deg, #e7d9bc 0%, #e7d9bc 2.3rem, #fdfbf4 2.3rem, #fdfbf4 100%);
+  border: 1.5px solid #b4925e;
+  box-shadow: inset 0 0 0 3px rgba(253, 251, 244, 0.85), inset 0 0 0 4px rgba(180, 146, 94, 0.35), 0 5px 14px rgba(68, 46, 20, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.branch-card .b-hd {
+  height: 2.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: clamp(0.78rem, 1.04vw, 0.94rem);
+  font-weight: 900;
+  color: #3a2d1e;
+  letter-spacing: 0.08em;
+}
+
+.branch-card .b-bd {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.5rem, 1.25vh, 0.9rem);
+  padding: clamp(0.65rem, 1.4vh, 1rem) clamp(0.8rem, 1.5vw, 1.25rem);
+}
+
+.child-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px dashed rgba(180, 146, 94, 0.38);
+  padding-bottom: clamp(0.28rem, 0.65vh, 0.48rem);
+}
+
+.child-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.child-role {
+  font-family: var(--font-serif);
+  font-size: clamp(0.76rem, 0.98vw, 0.9rem);
+  color: #6b5b47;
+  font-weight: 600;
+}
+
+.child-name {
+  font-family: var(--font-serif);
+  font-size: clamp(1.32rem, 2.2vw, 1.88rem);
+  font-weight: 900;
+  color: #1c1510;
+  letter-spacing: 0.14em;
+}
+
+/* Connecting Arrows Between Zones */
+.tree-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 2.2rem;
+  color: #a68551;
+  opacity: 0;
+  transition: opacity 0.45s ease 0.6s;
+}
+
+.tree-arrow.emphasis {
+  color: var(--red-brand);
+}
+
+.p5.unrolled .tree-arrow { opacity: 1; }
+
+.tree-arrow svg {
+  width: clamp(18px, 2vw, 28px);
+  height: 22px;
+}
+
+/* Scroll Bottom Bar */
+.scroll-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid rgba(180, 146, 94, 0.42);
+  padding-top: clamp(0.35rem, 0.8vh, 0.6rem);
+  font-family: var(--font-serif);
+  font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+  color: #6b5b47;
+}
+
+.scroll-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Bottom External Desk Hint */
+.p5-desk-bar {
+  position: relative;
+  z-index: 10;
+  width: var(--scroll-w);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  color: #a89c8a;
+}
+
+.p5 .step-pill {
+  border-color: rgba(201, 164, 104, 0.6);
+  color: #f0cf95;
+  background: rgba(201, 164, 104, 0.12);
+}
+
+.p5 .step-pill:hover {
+  background: #b4925e;
+  color: #191410;
+}
+
+/* ===========================================
+   8. PAGE 0: 开场互动 — 暗桌三枚旧名刺 (邓先圣 / 邓希贤 / 邓斌)
+   =========================================== */
+.p0 {
+  --desk: #14110f;
+  --brass: #c9a468;
+  --vermilion: #a8231a;
+  background-color: var(--desk);
+  background-image:
+    radial-gradient(ellipse 68% 62% at 50% 48%, rgba(214, 168, 98, 0.16) 0%, rgba(128, 92, 50, 0.05) 46%, rgba(8, 7, 6, 0.94) 100%);
+  color: #efe6d4;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(2rem, 4.5vh, 3.4rem) clamp(1.8rem, 4.5vw, 4rem) clamp(1.8rem, 3.8vh, 2.8rem);
+}
+
+.p0 .wood-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='wg0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.04 0.45' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23wg0)' opacity='0.14'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+}
+
+.p0-top-whisper {
+  position: relative;
+  z-index: 10;
+  font-family: var(--font-serif);
+  font-size: clamp(0.85rem, 1.25vw, 1.08rem);
+  letter-spacing: 0.28em;
+  color: rgba(239, 230, 212, 0.64);
+  text-align: center;
+  transition: opacity 0.4s ease;
+}
+
+.p0.merged .p0-top-whisper {
+  color: #f0cc8b;
+}
+
+.p0-desk-stage {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1080px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Three Tactile Vertical Traditional Calling Cards (民国旧名刺) */
+.p0-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(168px, 18.5vw, 248px);
+  height: clamp(260px, 47vh, 380px);
+  padding: clamp(0.6rem, 1.1vw, 0.9rem);
+  cursor: pointer;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, filter 0.35s ease;
+  will-change: transform;
+}
+
+/* Card 1 & 2: Aged Yellowed Xuan-Paper Calling Cards */
+.p0-card.paper-card {
+  background-color: #ebe0c4;
+  background-image:
+    radial-gradient(ellipse 90% 88% at 50% 45%, rgba(252, 246, 232, 0.65) 0%, rgba(226, 210, 174, 0.35) 60%, rgba(154, 122, 78, 0.42) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='cn'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23cn)' opacity='0.18'/%3E%3C/svg%3E");
+  border: 1px solid rgba(156, 124, 78, 0.45);
+  color: #211a14;
+}
+
+/* Card 3: Deep Charcoal Secret Calling Card (邓斌) */
+.p0-card.secret-card {
+  background-color: #1f1c19;
+  background-image:
+    radial-gradient(ellipse 85% 85% at 50% 40%, rgba(62, 54, 46, 0.45) 0%, rgba(22, 20, 18, 0.95) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='cn2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23cn2)' opacity='0.14'/%3E%3C/svg%3E");
+  border: 1px solid rgba(201, 164, 104, 0.38);
+  color: #f3ead8;
+}
+
+.p0-card-inner {
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid rgba(164, 36, 28, 0.45);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.p0-card.secret-card .p0-card-inner {
+  border-color: rgba(201, 164, 104, 0.42);
+}
+
+.p0-card-inner::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(164, 36, 28, 0.22);
+  pointer-events: none;
+}
+
+.p0-card.secret-card .p0-card-inner::before {
+  border-color: rgba(201, 164, 104, 0.18);
+}
+
+.p0-name-v {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 4.6vw, 3.85rem);
+  font-weight: 900;
+  letter-spacing: 0.28em;
+  line-height: 1;
+  transition: opacity 0.45s ease;
+}
+
+.p0-card.paper-card .p0-name-v {
+  mix-blend-mode: multiply;
+}
+
+/* Fanned Out Positions (Default) */
+.p0-card.c1 {
+  z-index: 2;
+  transform: translate(calc(-50% - clamp(205px, 24vw, 320px)), calc(-50% + 4px)) rotate(-3.4deg);
+}
+
+.p0-card.c2 {
+  z-index: 4;
+  transform: translate(-50%, calc(-50% - 8px)) rotate(0.7deg);
+}
+
+.p0-card.c3 {
+  z-index: 3;
+  transform: translate(calc(-50% + clamp(205px, 24vw, 320px)), calc(-50% + 6px)) rotate(3.6deg);
+}
+
+/* Tactile Hover Lift When Spread Out */
+.p0:not(.merged) .p0-card.c1:hover {
+  transform: translate(calc(-50% - clamp(205px, 24vw, 320px)), calc(-50% - 10px)) rotate(-2.2deg);
+  box-shadow: 0 30px 56px rgba(0, 0, 0, 0.72);
+}
+
+.p0:not(.merged) .p0-card.c2:hover {
+  transform: translate(-50%, calc(-50% - 22px)) rotate(0deg);
+  box-shadow: 0 30px 56px rgba(0, 0, 0, 0.72);
+}
+
+.p0:not(.merged) .p0-card.c3:hover {
+  transform: translate(calc(-50% + clamp(205px, 24vw, 320px)), calc(-50% - 8px)) rotate(2.4deg);
+  box-shadow: 0 30px 56px rgba(0, 0, 0, 0.72);
+}
+
+/* Merged Stack Positions (3 Cards Gather into 1 Pile) */
+.p0.merged .p0-card.c1 {
+  transform: translate(calc(-50% - 14px), calc(-50% + 6px)) rotate(-8.5deg);
+}
+
+.p0.merged .p0-card.c3 {
+  transform: translate(calc(-50% + 16px), calc(-50% + 2px)) rotate(7.2deg);
+}
+
+.p0.merged .p0-card.c2 {
+  transform: translate(-50%, -50%) rotate(-1.2deg);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.76);
+}
+
+.p0.merged .p0-card.c2 .p0-name-v {
+  opacity: 0.24;
+}
+
+/* Heavy Distressed Cinnabar Seal: 同属一人 */
+.p0-merge-seal {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  width: clamp(118px, 13vw, 168px);
+  height: clamp(118px, 13vw, 168px);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(2.25) rotate(-18deg);
+  transition: transform 0.34s cubic-bezier(0.18, 1.32, 0.35, 1) 0.56s, opacity 0.2s ease 0.56s;
+}
+
+.p0.merged .p0-merge-seal {
+  opacity: 0.94;
+  transform: translate(-50%, -50%) scale(1) rotate(-7deg);
+}
+
+.p0-footer {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 1120px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(0.68rem, 0.9vw, 0.8rem);
+  color: #9e9383;
+}
+
+.p0 .step-pill {
+  border-color: rgba(201, 164, 104, 0.55);
+  color: #f0cf95;
+  background: rgba(201, 164, 104, 0.1);
+}
+
+.p0 .step-pill:hover {
+  background: #b4925e;
+  color: #14110f;
+}
+
+/* ===========================================
+   9. PAGE 6: 结束页 — 卷末牌记 × 14 条参考资料
+   =========================================== */
+.p6-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 0.34fr 0.66fr;
+  gap: clamp(1.2rem, 2.8vw, 2.5rem);
+  padding: clamp(0.65rem, 1.5vh, 1.15rem) 0;
+  align-items: stretch;
+}
+
+/* Left: Traditional Book Colophon (谢谢聆听 + 落印「全卷终」) */
+.p6-colophon {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.85rem, 2vh, 1.5rem);
+  border-right: 1px dashed rgba(110, 78, 48, 0.34);
+  padding-right: clamp(1rem, 2.4vw, 2.2rem);
+  cursor: pointer;
+}
+
+.p6-thanks-wrap {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: clamp(0.6rem, 1.3vw, 1.1rem);
+  position: relative;
+}
+
+.p6-thanks {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 4.6vw, 4rem);
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: #1f1812;
+  line-height: 1.05;
+  mix-blend-mode: multiply;
+}
+
+.p6-sub-v {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-family: var(--font-serif);
+  font-size: clamp(0.76rem, 1vw, 0.92rem);
+  letter-spacing: 0.22em;
+  color: var(--ink-soft);
+  padding-top: 0.35rem;
+}
+
+.p6-end-seal {
+  width: clamp(66px, 6.8vw, 90px);
+  height: clamp(66px, 6.8vw, 90px);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transform: scale(1.85) rotate(-16deg);
+  transition: transform 0.34s cubic-bezier(0.2, 1.3, 0.36, 1), opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.p6.sealed .p6-end-seal {
+  opacity: 0.92;
+  transform: scale(1) rotate(-6deg);
+}
+
+.p6-colophon-note {
+  font-family: var(--font-serif);
+  font-size: clamp(0.7rem, 0.92vw, 0.84rem);
+  color: var(--ink-soft);
+  letter-spacing: 0.14em;
+  text-align: center;
+}
+
+/* Right: Compact 3-Group 14-Reference Archival Index */
+.p6-refs {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(0.45rem, 1vh, 0.8rem);
+  min-height: 0;
+}
+
+.ref-group {
+  background: rgba(255, 249, 232, 0.36);
+  border: 1px solid rgba(122, 92, 58, 0.24);
+  border-left: 3.5px solid var(--vermilion);
+  padding: clamp(0.42rem, 0.95vh, 0.68rem) clamp(0.75rem, 1.4vw, 1.15rem);
+}
+
+.ref-group-title {
+  font-family: var(--font-serif);
+  font-size: clamp(0.74rem, 0.98vw, 0.88rem);
+  font-weight: 900;
+  color: var(--vermilion);
+  letter-spacing: 0.1em;
+  margin-bottom: clamp(0.25rem, 0.55vh, 0.42rem);
+}
+
+.ref-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.14rem, 0.34vh, 0.28rem);
+}
+
+.ref-list li {
+  display: grid;
+  grid-template-columns: 1.55rem 1fr;
+  align-items: baseline;
+  font-size: clamp(0.64rem, 0.82vw, 0.76rem);
+  line-height: 1.38;
+  color: #2c241c;
+}
+
+.ref-num {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--ink-soft);
+  opacity: 0.78;
+}
+
+.ref-list a {
+  color: #1f1812;
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(164, 36, 28, 0.52);
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.ref-list a::after {
+  content: ' ↗';
+  font-size: 0.82em;
+  color: var(--vermilion);
+  opacity: 0.72;
+}
+
+.ref-list a:hover {
+  color: var(--vermilion);
+  border-bottom-style: solid;
+  border-bottom-color: var(--vermilion);
+}
+
+.ref-pub {
+  color: var(--ink-soft);
+}
+
+@media (max-height: 660px) {
+  .poem-banner { padding: 0.45rem 0.9rem; }
+  .p2-name-canvas { min-height: 185px; }
+  .p3-timeline { padding: 0.45rem 0; }
+  .ref-group { padding: 0.3rem 0.65rem; }
+  .ref-list li { font-size: 0.62rem; line-height: 1.3; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===========================================
+     SHARED SVG PHYSICAL MATERIALITY FILTERS
+     =========================================== -->
+<svg style="position:absolute;width:0;height:0;" aria-hidden="true">
+  <defs>
+    <filter id="ink-distress" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.065 0.09" numOctaves="3" seed="11" result="edgeNoise" />
+      <feDisplacementMap in="SourceGraphic" in2="edgeNoise" scale="2.8" xChannelSelector="R" yChannelSelector="G" result="roughened" />
+      <feTurbulence type="fractalNoise" baseFrequency="0.42" numOctaves="2" seed="29" result="poreNoise" />
+      <feColorMatrix in="poreNoise" type="matrix"
+        values="0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 0 0
+                0 0 0 3.2 -1.95" result="poreMask" />
+      <feComposite in="roughened" in2="poreMask" operator="out" />
+    </filter>
+
+    <filter id="brush-rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05 0.18" numOctaves="3" seed="4" result="bNoise" />
+      <feDisplacementMap in="SourceGraphic" in2="bNoise" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </defs>
+</svg>
+
+
+
+<!-- ===========================================
+     P0: 开场互动 — 暗桌三枚旧名刺 (邓先圣 / 邓希贤 / 邓斌)
+     =========================================== -->
+<section class="slide p0 active" id="p0">
+  <div class="texture-layer wood-grain"></div>
+
+  <div class="p0-top-whisper" id="p0Whisper">这三个名字，彼此是什么关系？</div>
+
+  <div class="p0-desk-stage" id="p0Stage" title="点击或按空格收拢名刺">
+    <div class="p0-card paper-card c1">
+      <div class="p0-card-inner">
+        <div class="p0-name-v">邓先圣</div>
+      </div>
+    </div>
+
+    <div class="p0-card paper-card c2">
+      <div class="p0-card-inner">
+        <div class="p0-name-v">邓希贤</div>
+      </div>
+    </div>
+
+    <div class="p0-card secret-card c3">
+      <div class="p0-card-inner">
+        <div class="p0-name-v">邓斌</div>
+      </div>
+    </div>
+
+    <!-- Distressed Cinnabar Seal stamped onto merged stack -->
+    <svg class="p0-merge-seal" viewBox="0 0 110 110" filter="url(#ink-distress)" aria-label="朱砂印：同属一人">
+      <rect x="6" y="6" width="98" height="98" rx="4" fill="rgba(168,35,26,0.06)" stroke="#a8231a" stroke-width="7" />
+      <rect x="14" y="14" width="82" height="82" rx="2" fill="none" stroke="#a8231a" stroke-width="1.8" />
+      <line x1="55" y1="14" x2="55" y2="96" stroke="#a8231a" stroke-width="1.6" />
+      <text x="75" y="49" text-anchor="middle" fill="#a8231a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="29">同</text>
+      <text x="75" y="85" text-anchor="middle" fill="#a8231a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="29">属</text>
+      <text x="35" y="49" text-anchor="middle" fill="#a8231a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="29">一</text>
+      <text x="35" y="85" text-anchor="middle" fill="#a8231a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="29">人</text>
+    </svg>
+  </div>
+
+  <footer class="p0-footer">
+    <span>现场提问后按 <strong>空格</strong> 或点击名刺收拢合一；再按 <strong>→</strong> 翻进 P1 揭晓答案</span>
+    <button class="step-pill" id="p0StepBtn">收拢名刺 · 落印「同属一人」</button>
+  </footer>
+</section>
+
+<!-- ===========================================
+     P1: 封面 — 《一个人，四个名》
+     =========================================== -->
+<section class="slide aged-paper p1" id="p1">
+  <div class="texture-layer paper-mottle"></div>
+  <div class="texture-layer paper-fiber"></div>
+  <div class="p1-watermark" aria-hidden="true">旧档</div>
+
+  <div class="thread-binding" aria-hidden="true">
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+  </div>
+
+  <div class="folio-frame">
+    <div class="folio-inner">
+      <header class="folio-header">
+        <div class="doc-code">人物旧档 · 卷壹（1904 — 1929）</div>
+        <div style="font-family: var(--font-mono); font-size: clamp(0.68rem, 0.92vw, 0.82rem); color: var(--ink-soft); letter-spacing: 0.14em;">
+          广安 · 武汉 · 南宁
+        </div>
+      </header>
+
+      <div class="p1-hero">
+        <div class="p1-title-block">
+          <div class="p1-kicker">HISTORICAL DOSSIER · 01 — 04</div>
+          <div class="p1-title-line">
+            <h1 class="p1-title">一个人，<span class="num-accent">四个名</span></h1>
+            <!-- Distressed Square Cinnabar Seal -->
+            <svg class="p1-seal" viewBox="0 0 100 100" filter="url(#ink-distress)" aria-label="朱砂印章：旧档拾趣">
+              <rect x="6" y="6" width="88" height="88" rx="4" fill="none" stroke="#a61e16" stroke-width="6.5" />
+              <rect x="13" y="13" width="74" height="74" rx="2" fill="none" stroke="#a61e16" stroke-width="1.6" />
+              <line x1="50" y1="13" x2="50" y2="87" stroke="#a61e16" stroke-width="1.5" />
+              <text x="68" y="45" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">旧</text>
+              <text x="68" y="77" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">档</text>
+              <text x="32" y="45" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">拾</text>
+              <text x="32" y="77" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">趣</text>
+            </svg>
+          </div>
+          <div class="p1-subtitle">
+            <span>邓先圣</span><span class="dot">·</span>
+            <span>邓希贤</span><span class="dot">·</span>
+            <span>邓小平</span><span class="dot">·</span>
+            <span>邓斌</span>
+          </div>
+        </div>
+
+        <!-- Pasted Vertical Book Cover Title Slip -->
+        <aside class="p1-cover-slip" aria-label="封面题签">
+          <div class="p1-cover-slip-inner">
+            <div class="slip-v-main">邓氏改名旧档</div>
+            <div class="slip-v-meta">一九〇四至一九二九<br />共录肆名 · 旧档展演</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Four Archival Name Slips -->
+      <div class="p1-cards" id="p1Cards">
+        <div class="name-slip" data-idx="0">
+          <div class="slip-top">
+            <span class="slip-idx">壹 · 1904</span>
+            <span class="slip-loc">四川广安</span>
+          </div>
+          <div class="slip-name">邓先圣</div>
+          <div class="slip-hook">5 岁上学第一天，被先生当场改掉</div>
+        </div>
+
+        <div class="name-slip" data-idx="1">
+          <div class="slip-top">
+            <span class="slip-idx">贰 · 1909</span>
+            <span class="slip-loc">翰林院子</span>
+          </div>
+          <div class="slip-name">邓希贤</div>
+          <div class="slip-hook">留法、留苏、西安军校都用这个名</div>
+        </div>
+
+        <div class="name-slip secret-hint" data-idx="2">
+          <div class="slip-top">
+            <span class="slip-idx">叁 · 1927 · 密</span>
+            <span class="slip-loc">湖北武汉</span>
+          </div>
+          <div class="slip-name">邓小平</div>
+          <div class="slip-hook">白色恐怖下，为绝密会议临时改名</div>
+        </div>
+
+        <div class="name-slip secret-hint" data-idx="3">
+          <div class="slip-top">
+            <span class="slip-idx">肆 · 1929 · 密</span>
+            <span class="slip-loc">广西南宁</span>
+          </div>
+          <div class="slip-name">邓斌</div>
+          <div class="slip-hook">25 岁潜伏广西，化名「省政府秘书」</div>
+        </div>
+      </div>
+
+      <footer class="folio-footer">
+        <span>点击任意姓名签或按 <strong>空格</strong> 依次点亮四张名签；按 <strong>→</strong> 翻至下一页</span>
+        <button class="step-pill" id="p1StepBtn">依次点亮名签（全部展示）</button>
+      </footer>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================
+     P2: 浅色旧档 — 广安邓氏字辈诗 + 邓先圣 → 邓希贤
+     =========================================== -->
+<section class="slide aged-paper p2" id="p2">
+  <div class="texture-layer paper-mottle"></div>
+  <div class="texture-layer paper-fiber"></div>
+  <div class="book-crease"></div>
+
+  <div class="thread-binding" aria-hidden="true">
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+  </div>
+
+  <div class="folio-frame">
+    <div class="folio-inner">
+      <header class="folio-header">
+        <div class="doc-code">卷宗第贰号 · 广安邓氏字辈与私塾改名（1904—1909）</div>
+        <div class="name-trail">
+          <span class="curr">先圣 → 希贤</span>
+          <span>·</span>
+          <span>小平</span>
+          <span>·</span>
+          <span>斌</span>
+        </div>
+      </header>
+
+      <div class="poem-banner">
+        <div class="poem-meta">
+          <span class="label">广安邓氏 · 十六字字辈诗</span>
+          <span class="sub">明洪武十三年入蜀定居广安 · 清代订立</span>
+        </div>
+        <div class="poem-verses" aria-label="以仁存心，克绍先型，培成国用，燕尔昌荣">
+          <span class="poem-group">
+            <span class="ch">以</span><span class="ch">仁</span><span class="ch">存</span><span class="ch hit">心</span>
+          </span>
+          <span class="poem-dot">·</span>
+          <span class="poem-group">
+            <span class="ch hit">克</span><span class="ch hit">绍</span><span class="ch hit self-hit">先</span><span class="ch">型</span>
+          </span>
+          <span class="poem-dot">·</span>
+          <span class="poem-group">
+            <span class="ch">培</span><span class="ch">成</span><span class="ch">国</span><span class="ch">用</span>
+          </span>
+          <span class="poem-dot">·</span>
+          <span class="poem-group">
+            <span class="ch">燕</span><span class="ch">尔</span><span class="ch">昌</span><span class="ch">荣</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="p2-body">
+        <aside class="p2-genealogy">
+          <div class="p2-sec-label">连续四代严守字辈</div>
+          <div class="gen-list">
+            <div class="gen-item">
+              <span class="gen-rel">七世 曾祖</span>
+              <span class="gen-name">邓<span class="zibei">心</span>泰</span>
+              <span class="gen-poem">以仁存心</span>
+            </div>
+            <div class="gen-item">
+              <span class="gen-rel">八世 祖父</span>
+              <span class="gen-name">邓<span class="zibei">克</span>远</span>
+              <span class="gen-poem">克绍先型</span>
+            </div>
+            <div class="gen-item">
+              <span class="gen-rel">九世 父亲</span>
+              <span class="gen-name">邓<span class="zibei">绍</span>昌</span>
+              <span class="gen-poem">克绍先型</span>
+            </div>
+            <div class="gen-item self">
+              <span class="gen-rel">十世 本人</span>
+              <span class="gen-name">邓<span class="zibei">先</span>圣</span>
+              <span class="gen-poem">1904 广安</span>
+            </div>
+          </div>
+          <p class="gen-note">
+            家境零落、<strong>三代单传</strong>。字辈给定「先」字，父邓绍昌填「圣」字，盼长子超越先祖翰林邓时敏，成<strong>「人圣」</strong>。
+          </p>
+        </aside>
+
+        <main class="p2-stage">
+          <div class="p2-name-canvas">
+            <div class="p2-name-row">
+              <div class="old-name-wrap">
+                <div class="old-name-meta">1904 · 族谱初名</div>
+                <div class="old-name-text">邓先圣</div>
+
+                <svg class="brush-slash-svg" viewBox="0 0 320 140" filter="url(#brush-rough)">
+                  <path class="brush-path stroke-1" d="M 108 118 C 148 92, 212 52, 294 22" stroke-width="11" />
+                  <path class="brush-path stroke-2" d="M 122 124 C 165 100, 224 66, 286 38" stroke-width="4.5" />
+                </svg>
+              </div>
+
+              <div class="zhupi-head">
+                <div class="zhupi-tag">1909 · 5 岁入翰林院子私塾</div>
+                <div class="zhupi-newname">改：邓希贤</div>
+              </div>
+            </div>
+
+            <div class="zhupi-quote-block">
+              <p class="zhupi-quote">
+                「孔老夫子尚且为『圣人』，小小孩童，怎么能称『先圣』呢？大不恭也！」
+                <span class="by">—— 塾师 邓绍明 · 犯宋代以来「圣」字避讳，由「圣」退「贤」，取意希望成为贤德之人</span>
+              </p>
+            </div>
+
+            <svg class="seal-cinnabar" viewBox="0 0 100 100" filter="url(#ink-distress)" aria-label="朱砂印章：私塾改名">
+              <rect x="6" y="6" width="88" height="88" rx="4" fill="none" stroke="#a61e16" stroke-width="6.5" />
+              <rect x="13" y="13" width="74" height="74" rx="2" fill="none" stroke="#a61e16" stroke-width="1.6" />
+              <line x1="50" y1="13" x2="50" y2="87" stroke="#a61e16" stroke-width="1.5" />
+              <text x="68" y="45" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">私</text>
+              <text x="68" y="77" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">塾</text>
+              <text x="32" y="45" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">改</text>
+              <text x="32" y="77" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">名</text>
+            </svg>
+          </div>
+        </main>
+      </div>
+
+      <footer class="folio-footer">
+        <span>按键盘 <strong>空格</strong> 或点击右侧按钮，触发「私塾朱笔划名 → 落印改名」</span>
+        <button class="step-pill" id="p2StepBtn">触发：5 岁私塾朱笔改名</button>
+      </footer>
+    </div>
+  </div>
+</section>
+
+<!-- ===========================================
+     P3: 深炭密档 — 1927 时间轴 + 邓希贤 → 邓小平 取舍交互
+     =========================================== -->
+<section class="slide p3" id="p3">
+  <div class="texture-layer dark-grain"></div>
+  <div class="p3-watermark" aria-hidden="true">绝密</div>
+
+  <div class="p3-frame">
+    <header class="p3-header">
+      <div class="p3-code">
+        <span class="secret-tag">绝密</span>
+        <span>FILE 1927-08 · 武汉地下机要处更名记录</span>
+      </div>
+      <div class="name-trail">
+        <span>先圣</span>
+        <span>·</span>
+        <span>希贤</span>
+        <span>·</span>
+        <span class="curr">小平</span>
+        <span>·</span>
+        <span>斌</span>
+      </div>
+    </header>
+
+    <div class="p3-timeline">
+      <div class="t-node">
+        <div class="t-date">1927.04.12</div>
+        <div class="t-title">「四一二」清党</div>
+        <div class="t-sub">蒋介石武力清党，国共合作出现裂痕</div>
+      </div>
+      <div class="t-node">
+        <div class="t-date">1927.06</div>
+        <div class="t-title">赴武汉任中央秘书</div>
+        <div class="t-sub">离开西安军校，进入党中央核心机要岗位</div>
+      </div>
+      <div class="t-node hot">
+        <div class="t-date">1927.07.15</div>
+        <div class="t-title">「七一五」分共</div>
+        <div class="t-sub">武汉陷入白色恐怖，中央机关全面转入地下</div>
+      </div>
+      <div class="t-node hot">
+        <div class="t-date">1927.08.07</div>
+        <div class="t-title">筹备绝密八七会议</div>
+        <div class="t-sub">负责安保保密与全程记录，正式更名隐蔽</div>
+      </div>
+    </div>
+
+    <div class="p3-choice-stage">
+      <div class="dossier-card card-old" id="oldCard" title="点击执行旧名停用">
+        <div class="card-kicker">
+          <span>旧身份 · 1909—1927</span>
+          <span class="risk-pill">暴露风险：极高</span>
+        </div>
+
+        <div class="card-name-old">邓希贤</div>
+
+        <ul class="card-bullets">
+          <li>留法勤工俭学、赴苏学习、西安中山军校任职期间长期公开使用</li>
+          <li>大环境突变为白色恐怖，旧名极易被国民党特务排查追踪</li>
+        </ul>
+
+        <svg class="stamp-retired" viewBox="0 0 240 86" filter="url(#ink-distress)" aria-label="印章：已公开停用">
+          <rect x="6" y="6" width="228" height="74" rx="4" fill="rgba(200,51,38,0.08)" stroke="#cf3528" stroke-width="5.5" />
+          <rect x="13" y="13" width="214" height="60" rx="2" fill="none" stroke="#cf3528" stroke-width="1.6" />
+          <text x="120" y="45" text-anchor="middle" fill="#d93b2d" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="24" letter-spacing="5">已公开 · 停用</text>
+          <text x="120" y="65" text-anchor="middle" fill="#d93b2d" font-family="'JetBrains Mono',monospace" font-weight="700" font-size="11" letter-spacing="3">1927.07 WUHAN SECRET</text>
+        </svg>
+      </div>
+
+      <div class="choice-bridge">
+        <div class="bridge-tag">地下工作纪律<br />保密更名</div>
+        <svg class="bridge-arrow" viewBox="0 0 88 28">
+          <path d="M 4 14 L 78 14 M 66 5 L 79 14 L 66 23" />
+        </svg>
+      </div>
+
+      <div class="dossier-card card-new" id="newCard" title="点击启封新名">
+        <div class="card-new-sealed">
+          <div class="seal-hint-title">待 启 封 密 件</div>
+          <div class="seal-hint-sub">按空格或点击卡片，完成「弃旧启新」</div>
+        </div>
+
+        <div class="card-kicker">
+          <span>启用新名 · 绝密保密</span>
+          <span style="color:#f0c987;font-family:var(--font-serif);font-weight:700;">沿用终身</span>
+        </div>
+
+        <div class="card-name-new">邓小平</div>
+
+        <div class="new-meta-grid">
+          <div class="new-meta-item">
+            <div class="k">启用节点</div>
+            <div class="v">1927 年夏 · 23 岁</div>
+          </div>
+          <div class="new-meta-item">
+            <div class="k">直接任务</div>
+            <div class="v">筹备并记录绝密八七会议</div>
+          </div>
+          <div class="new-meta-item">
+            <div class="k">改名动因</div>
+            <div class="v">中央机要岗位地下保密需要</div>
+          </div>
+          <div class="new-meta-item">
+            <div class="k">后续沿用</div>
+            <div class="v">迁沪任中央秘书长，终生未改</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="p3-footer">
+      <span>按 <strong>空格</strong> 或点击任意一张档案卡，演示「旧名盖章作废 → 聚光启封新名」</span>
+      <button class="step-pill" id="p3StepBtn">执行更名：停用「邓希贤」→ 启用「邓小平」</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ===========================================
+     P4: 深炭密档 — 1929 化名「邓斌」身份隔离 + 双面翻转
+     =========================================== -->
+<section class="slide p4" id="p4">
+  <div class="texture-layer dark-grain"></div>
+  <div class="p3-watermark" aria-hidden="true">潜伏</div>
+
+  <div class="p3-frame">
+    <header class="p3-header">
+      <div class="p3-code">
+        <span class="secret-tag">绝密</span>
+        <span>FILE 1929-12 · 广西特派行动卷宗</span>
+      </div>
+      <div class="name-trail">
+        <span>先圣</span>
+        <span>·</span>
+        <span>希贤</span>
+        <span>·</span>
+        <span>小平</span>
+        <span>·</span>
+        <span class="curr">斌</span>
+      </div>
+    </header>
+
+    <div class="p4-stage">
+      <!-- Left: Rear Anchor -->
+      <aside class="p4-rear">
+        <div class="p4-rear-kicker">大后方 · 上海中共中央</div>
+        <div>
+          <div class="p4-rear-name">邓小平</div>
+          <div style="margin-top: 0.65rem;">
+            <span class="p4-safe-badge">此时并未暴露</span>
+          </div>
+        </div>
+        <p class="p4-rear-note">
+          25 岁中央秘书长秘密受命入桂；换名并非旧名暴露，而是地下工作的预防性隔离。
+        </p>
+      </aside>
+
+      <!-- Middle: Firewall with 2 concise reasons -->
+      <div class="p4-firewall">
+        <div class="fw-pill">身份隔离</div>
+        <div class="fw-reasons">
+          <div class="fw-item">
+            <div class="fw-t">01 · 断旧档</div>
+            <div class="fw-d">查「邓斌」查不到早年「邓希贤」或上海「邓小平」旧档案，减小自身暴露风险</div>
+          </div>
+          <div class="fw-item">
+            <div class="fw-t">02 · 护中央</div>
+            <div class="fw-d">广西公开露面万一翻脸被通缉，敌人顺着化名摸不到上海中共中央机关</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Dual-Identity 3D Flip Card -->
+      <div class="p4-flip-wrap" id="p4FlipCard" title="点击或按空格翻转双面身份">
+        <div class="p4-flip-inner">
+          <!-- Front: Public Cover -->
+          <div class="p4-face p4-front">
+            <div class="p4-face-top">
+              <span class="p4-mode-tag">表层掩护 · 1929 夏—秋</span>
+              <span class="p4-loc-pill">广西南宁</span>
+            </div>
+
+            <div class="p4-hero-row">
+              <div class="p4-big-name">邓斌</div>
+              <span class="p4-role-badge">国民党广西省政府秘书</span>
+            </div>
+
+            <ul class="p4-list">
+              <li>经香港、越南潜入南宁，以省府秘书身份接洽<strong>俞作柏、李明瑞</strong>开展上层统战</li>
+              <li>促成释放「四一二」后被关押的大批共产党员和进步青年</li>
+              <li>创办军官教导总队，将<strong>张云逸</strong>等骨干安插进警备第四大队等要害部门</li>
+            </ul>
+
+            <div class="p4-flip-cue">
+              <span>FRONT · 白天合法掩护身份</span>
+              <span>点击 / 按空格 翻开局势反转 →</span>
+            </div>
+          </div>
+
+          <!-- Back: Armed Uprising -->
+          <div class="p4-face p4-back">
+            <div class="p4-face-top">
+              <span class="p4-mode-tag">暗地破局 · 1929.10—12</span>
+              <span class="p4-loc-pill">右江百色</span>
+            </div>
+
+            <div class="p4-hero-row">
+              <div class="p4-big-name">百色起义 · 红七军</div>
+            </div>
+
+            <ul class="p4-list">
+              <li>10 月俞、李仓促反蒋失败，果断将中共掌握的部队与枪弹<strong>撤往右江百色</strong></li>
+              <li>11 月在百色清风楼彻夜长谈，成功争取<strong>李明瑞</strong>投身革命</li>
+              <li><strong>1929 年 12 月 11 日</strong>宣布起义（次年 2 月龙州起义），开辟左右江根据地——邓小平军事生涯起点</li>
+            </ul>
+
+            <div class="p4-flip-cue">
+              <span>BACK · 武装起义真实任务</span>
+              <span>← 点击 / 按空格 翻回明面马甲</span>
+            </div>
+
+            <!-- Distressed Crimson Uprising Seal -->
+            <svg class="stamp-uprising" viewBox="0 0 100 100" filter="url(#ink-distress)" aria-label="印章：武装起义">
+              <rect x="6" y="6" width="88" height="88" rx="4" fill="rgba(200,51,38,0.1)" stroke="#e04334" stroke-width="6.5" />
+              <rect x="13" y="13" width="74" height="74" rx="2" fill="none" stroke="#e04334" stroke-width="1.6" />
+              <line x1="50" y1="13" x2="50" y2="87" stroke="#e04334" stroke-width="1.5" />
+              <text x="68" y="45" text-anchor="middle" fill="#ec4e3f" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">武</text>
+              <text x="68" y="77" text-anchor="middle" fill="#ec4e3f" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">装</text>
+              <text x="32" y="45" text-anchor="middle" fill="#ec4e3f" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">起</text>
+              <text x="32" y="77" text-anchor="middle" fill="#ec4e3f" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="25">义</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="p3-footer">
+      <span>任务结束后弃用「邓斌」，返回中央苏区继续使用「邓小平」</span>
+      <button class="step-pill" id="p4StepBtn">翻开底牌：1929.12.11 百色起义</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ===========================================
+     P5: 古籍横卷展开 — 广安邓氏宗族名字图谱
+     =========================================== -->
+<section class="slide p5" id="p5">
+  <div class="texture-layer wood-grain"></div>
+
+  <div class="scroll-assembly" id="scrollAssembly">
+    <!-- Left Rosewood Roller -->
+    <div class="scroll-roller" id="rollerLeft" title="点击展卷 / 合卷"></div>
+
+    <!-- Closed Cover Label (fades away as rollers part) -->
+    <div class="scroll-closed-cover" id="scrollCover" title="点击展开卷轴">
+      <div class="scroll-tie-label">
+        <div class="scroll-tie-title">广安邓氏宗族名字图谱</div>
+        <div class="scroll-tie-cue">点击或按空格展卷</div>
+      </div>
+      <div class="scroll-tie-ribbon" aria-hidden="true"></div>
+    </div>
+
+    <!-- Expanding Scroll Window -->
+    <div class="scroll-window">
+      <div class="scroll-canvas">
+        <div class="texture-layer paper-fiber"></div>
+
+        <div class="scroll-border">
+          <!-- Four Traditional Corner Fretwork Ornaments (回纹角饰) -->
+          <svg class="fret-corner fret-tl" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M2 34 V2 H34 M2 10 H18 V18 H10 V10 M10 2 H10 M2 18 H6 V26 H14 V22" fill="none" stroke="#8e1e19" stroke-width="2" />
+          </svg>
+          <svg class="fret-corner fret-tr" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M2 34 V2 H34 M2 10 H18 V18 H10 V10 M10 2 H10 M2 18 H6 V26 H14 V22" fill="none" stroke="#8e1e19" stroke-width="2" />
+          </svg>
+          <svg class="fret-corner fret-bl" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M2 34 V2 H34 M2 10 H18 V18 H10 V10 M10 2 H10 M2 18 H6 V26 H14 V22" fill="none" stroke="#8e1e19" stroke-width="2" />
+          </svg>
+          <svg class="fret-corner fret-br" viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M2 34 V2 H34 M2 10 H18 V18 H10 V10 M10 2 H10 M2 18 H6 V26 H14 V22" fill="none" stroke="#8e1e19" stroke-width="2" />
+          </svg>
+
+          <div class="scroll-border-inner">
+            <!-- Header: Title + Seal + Poem Plaque -->
+            <header class="scroll-head">
+              <div class="scroll-title-wrap">
+                <h2 class="scroll-title">广安邓氏宗族名字图谱</h2>
+                <svg class="scroll-mini-seal" viewBox="0 0 100 100" filter="url(#ink-distress)" aria-label="朱砂印：邓氏宗族">
+                  <rect x="6" y="6" width="88" height="88" rx="4" fill="none" stroke="#9b221a" stroke-width="6.5" />
+                  <line x1="50" y1="10" x2="50" y2="90" stroke="#9b221a" stroke-width="1.6" />
+                  <text x="69" y="45" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">邓</text>
+                  <text x="69" y="79" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">氏</text>
+                  <text x="31" y="45" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">宗</text>
+                  <text x="31" y="79" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">族</text>
+                </svg>
+              </div>
+
+              <div class="scroll-poem-plaque">
+                <div class="pl-t">广安邓氏字辈诗</div>
+                <div class="pl-v">以仁存<span class="h">心</span> · <span class="h">克绍先</span>型 · 培成国用 · 燕尔昌荣</div>
+              </div>
+            </header>
+
+            <!-- Re-allocated 3-Zone Pedigree: Left Compact Ancestors | Middle Anchor | Right Dominant Children Focus -->
+            <div class="tree-flow">
+              <!-- Zone 1: 上溯三代（紧凑收拢） -->
+              <div class="tree-col" data-g="1">
+                <div class="gen-badge-wrap">
+                  <span class="gen-pill">上溯三代</span>
+                  <div class="gen-submeta">严格遵循字辈：<strong>心 → 克 → 绍</strong></div>
+                </div>
+                <div class="anc-stack">
+                  <div class="anc-card">
+                    <div class="anc-rel">七世祖<br />曾祖父</div>
+                    <div class="anc-info">
+                      <div class="anc-name">邓心泰</div>
+                      <div class="anc-zi">（字容安）</div>
+                    </div>
+                    <div class="anc-gen-tag">-3代<br /><strong>【心】</strong></div>
+                  </div>
+                  <div class="anc-down" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><path d="M8 1 V13 M4 9 L8 13.5 L12 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </div>
+                  <div class="anc-card">
+                    <div class="anc-rel">八世祖<br />祖父</div>
+                    <div class="anc-info">
+                      <div class="anc-name">邓克远</div>
+                    </div>
+                    <div class="anc-gen-tag">-2代<br /><strong>【克】</strong></div>
+                  </div>
+                  <div class="anc-down" aria-hidden="true">
+                    <svg viewBox="0 0 16 16"><path d="M8 1 V13 M4 9 L8 13.5 L12 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </div>
+                  <div class="anc-card">
+                    <div class="anc-rel">九世<br />父亲</div>
+                    <div class="anc-info">
+                      <div class="anc-name">邓绍昌</div>
+                    </div>
+                    <div class="anc-gen-tag">-1代<br /><strong>【绍】</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="tree-arrow" aria-hidden="true">
+                <svg viewBox="0 0 28 22"><path d="M2 11 H24 M17 4 L25 11 L17 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </div>
+
+              <!-- Zone 2: 参照基准 · 本人 (Crimson Anchor Card) -->
+              <div class="tree-col" data-g="2">
+                <div class="gen-badge-wrap">
+                  <span class="gen-pill anchor">参照基准</span>
+                  <div class="gen-submeta">第0代 · 本人 · 字辈 <span class="warn">【先】</span></div>
+                </div>
+                <div class="ped-card hero-anchor">
+                  <div class="ped-card-hd">十世 · 本人</div>
+                  <div>
+                    <div class="ped-person">邓先圣</div>
+                    <div class="ped-later">（后名：邓小平）</div>
+                  </div>
+                  <div class="hero-anchor-meta">
+                    配偶：卓琳<br />
+                    平辈兄弟：邓先修、邓先治、邓先清
+                  </div>
+                </div>
+              </div>
+
+              <div class="tree-arrow emphasis" aria-hidden="true">
+                <svg viewBox="0 0 28 22"><path d="M2 11 H24 M16 4 L25 11 L16 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              </div>
+
+              <!-- Zone 3 (~50% Width — FOCUS): 子女辈 -->
+              <div class="tree-col" data-g="3">
+                <div class="gen-badge-wrap">
+                  <span class="gen-pill anchor">子女辈 · 重点</span>
+                  <div class="gen-submeta">距邓先圣 +1代 · <span class="warn">彻底走出字辈序列</span></div>
+                </div>
+
+                <div class="children-focus-zone">
+                  <div class="children-focus-bar">
+                    <div class="children-bar-left">
+                      <span class="children-bar-title">五个子女命名全览</span>
+                      <span class="children-bar-offset">距邓先圣 +1代</span>
+                    </div>
+                    <span class="no-zibei-badge">
+                      未用字辈 <span class="ghost-char">型</span>
+                    </span>
+                  </div>
+
+                  <div class="branch-grid">
+                    <div class="branch-card">
+                      <div class="b-hd">子辈（男丁分支）</div>
+                      <div class="b-bd">
+                        <div class="child-row">
+                          <span class="child-role">长子</span>
+                          <span class="child-name">邓朴方</span>
+                        </div>
+                        <div class="child-row">
+                          <span class="child-role">次子</span>
+                          <span class="child-name">邓质方</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="branch-card">
+                      <div class="b-hd">女辈（女眷分支）</div>
+                      <div class="b-bd">
+                        <div class="child-row">
+                          <span class="child-role">长女</span>
+                          <span class="child-name">邓林</span>
+                        </div>
+                        <div class="child-row">
+                          <span class="child-role">次女</span>
+                          <span class="child-name">邓楠</span>
+                        </div>
+                        <div class="child-row">
+                          <span class="child-role">三女</span>
+                          <span class="child-name">邓榕</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Scroll Footer -->
+            <footer class="scroll-foot">
+              <span>《一个人，四个名》 · 广安邓氏五代世系与命名变迁总览</span>
+              <div class="scroll-foot-right">
+                <svg class="scroll-mini-seal" viewBox="0 0 100 100" filter="url(#ink-distress)" aria-label="朱砂印：世代传承">
+                  <rect x="6" y="6" width="88" height="88" rx="4" fill="none" stroke="#9b221a" stroke-width="6.5" />
+                  <line x1="50" y1="10" x2="50" y2="90" stroke="#9b221a" stroke-width="1.6" />
+                  <text x="69" y="45" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">世</text>
+                  <text x="69" y="79" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">代</text>
+                  <text x="31" y="45" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">传</text>
+                  <text x="31" y="79" text-anchor="middle" fill="#9b221a" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="26">承</text>
+                </svg>
+              </div>
+            </footer>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Rosewood Roller -->
+    <div class="scroll-roller" id="rollerRight" title="点击展卷 / 合卷"></div>
+  </div>
+
+  <div class="p5-desk-bar">
+    <span>点击卷轴或按 <strong>空格</strong> 展开 / 收起《广安邓氏宗族名字图谱》</span>
+    <button class="step-pill" id="p5StepBtn">展开族谱卷轴</button>
+  </div>
+</section>
+
+<!-- ===========================================
+     P6: 结束页 — 卷末牌记 × 14 条参考资料
+     =========================================== -->
+<section class="slide aged-paper p6" id="p6">
+  <div class="texture-layer paper-mottle"></div>
+  <div class="texture-layer paper-fiber"></div>
+
+  <div class="thread-binding" aria-hidden="true">
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+    <div class="bind-hole"></div>
+  </div>
+
+  <div class="folio-frame">
+    <div class="folio-inner">
+      <header class="folio-header">
+        <div class="doc-code">卷末牌记 · 参考资料索引（共 14 项）</div>
+        <div style="font-family: var(--font-serif); font-size: clamp(0.74rem, 0.98vw, 0.88rem); color: var(--ink-soft); letter-spacing: 0.14em;">
+          《一个人，四个名》
+        </div>
+      </header>
+
+      <div class="p6-grid">
+        <!-- Left: Closing Colophon -->
+        <aside class="p6-colophon" id="p6Colophon" title="点击或按空格落印「全卷终」">
+          <div class="p6-thanks-wrap">
+            <h2 class="p6-thanks">谢谢聆听</h2>
+            <div class="p6-sub-v">一个人 · 四个名</div>
+          </div>
+
+          <svg class="p6-end-seal" viewBox="0 0 100 100" filter="url(#ink-distress)" aria-label="朱砂印：全卷终">
+            <rect x="6" y="6" width="88" height="88" rx="4" fill="rgba(164,36,28,0.05)" stroke="#a61e16" stroke-width="6.5" />
+            <rect x="13" y="13" width="74" height="74" rx="2" fill="none" stroke="#a61e16" stroke-width="1.6" />
+            <text x="50" y="38" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="24">全</text>
+            <text x="50" y="61" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="24">卷</text>
+            <text x="50" y="84" text-anchor="middle" fill="#a61e16" font-family="'Noto Serif SC','STZhongsong',serif" font-weight="900" font-size="24">终</text>
+          </svg>
+
+          <div class="p6-colophon-note">史料溯源 · 带下划线篇名可点击查阅原文</div>
+        </aside>
+
+        <!-- Right: All 14 References Grouped Cleanly -->
+        <main class="p6-refs">
+          <!-- Group 1: 6 items -->
+          <div class="ref-group">
+            <div class="ref-group-title">壹 · 邓氏宗族字辈与「邓先圣 → 邓希贤」</div>
+            <ol class="ref-list">
+              <li><span class="ref-num">01</span><span>中共中央文献研究室编：《邓小平传（1904—1974）》<span class="ref-pub">，中央文献出版社，2014（第一章「走出广安」）</span></span></li>
+              <li><span class="ref-num">02</span><span>章夫：《少年邓小平的故事》<span class="ref-pub">，载《书摘》，2006</span></span></li>
+              <li><span class="ref-num">03</span><span>吕发成：《砥砺初心》<span class="ref-pub">，研究出版社，2021</span></span></li>
+              <li><span class="ref-num">04</span><span>周锟：《历史紧要关头的邓小平》<span class="ref-pub">，北京人民出版社，2024</span></span></li>
+              <li><span class="ref-num">05</span><span>中国新闻网（2009.08）：1910 年邓绍昌赴洛阳关林认族续谱、赠「希」字报道</span></li>
+              <li><span class="ref-num">06</span><span>《宋会要辑稿·礼三一》<span class="ref-pub">（北宋政和八年禁士庶以「圣」「君、王」为名避讳记载）</span></span></li>
+            </ol>
+          </div>
+
+          <!-- Group 2: 6 items -->
+          <div class="ref-group">
+            <div class="ref-group-title">贰 · 1927 年武汉与八七会议（「邓希贤 → 邓小平」）</div>
+            <ol class="ref-list">
+              <li><span class="ref-num">07</span><span>中共中央党史和文献研究院：<a href="https://www.dswxyjy.org.cn/n1/2019/0228/c423730-30922469.html" target="_blank" rel="noopener noreferrer">《邓小平一生中担任的职务概述》</a></span></li>
+              <li><span class="ref-num">08</span><span>共产党员网：<a href="https://www.12371.cn/2023/08/22/ARTI1692661240401302.shtml" target="_blank" rel="noopener noreferrer">《他是中国人民的儿子，更是保密楷模》</a></span></li>
+              <li><span class="ref-num">09</span><span>人民网·党史学习教育官网：<a href="http://dangshi.people.com.cn/n1/2021/0906/c436975-32219110.html" target="_blank" rel="noopener noreferrer">《1980年邓小平题八七会议会址纪念馆馆标》</a></span></li>
+              <li><span class="ref-num">10</span><span>人民网·党史频道：<a href="http://dangshi.people.com.cn/n/2015/1026/c85037-27739356.html" target="_blank" rel="noopener noreferrer">《「八七会议上」的毛泽东和邓小平》</a></span></li>
+              <li><span class="ref-num">11</span><span>张帆：《荆楚大地的回忆——邓小平在湖北》<span class="ref-pub">，载《湖北文史》</span></span></li>
+              <li><span class="ref-num">12</span><span>中央档案馆藏：1927 年 8 月 7 日中共中央紧急会议（八七会议）邓小平亲笔记录手稿</span></li>
+            </ol>
+          </div>
+
+          <!-- Group 3: 2 items -->
+          <div class="ref-group">
+            <div class="ref-group-title">叁 · 1929 年入桂与百色起义（化名「邓斌」）</div>
+            <ol class="ref-list">
+              <li><span class="ref-num">13</span><span>中共中央党史和文献研究院：<a href="https://www.dswxyjy.org.cn/n1/2021/1101/c219000-32270132.html" target="_blank" rel="noopener noreferrer">《实事求是的典范——百色起义的特点》</a></span></li>
+              <li><span class="ref-num">14</span><span>人民网·邓小平纪念网：<a href="http://cpc.people.com.cn/n1/2016/1103/c69113-28831682.html" target="_blank" rel="noopener noreferrer">《百色风暴中的邓小平》</a></span></li>
+            </ol>
+          </div>
+        </main>
+      </div>
+
+      <footer class="folio-footer">
+        <span>按键盘 <strong>空格</strong> 或点击左栏牌记，落印「全卷终」收束展示</span>
+        <button class="step-pill" id="p6StepBtn">落印：全卷终</button>
+      </footer>
+    </div>
+  </div>
+</section>
+
+<!-- Minimal Auto-Fading Presenter HUD -->
+<div class="presenter-hud" aria-label="放映控制">
+  <button id="hudPrev" title="上一页">‹</button>
+  <span class="page-num" id="hudPage">1 / 7</span>
+  <button id="hudNext" title="下一页">›</button>
+  <button id="hudFs" title="全屏 (F)">⛶</button>
+</div>
+
+<script>
+const slideIds = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+const slides = {};
+slideIds.forEach(id => { slides[id] = document.getElementById(id); });
+
+const hudPrev = document.getElementById('hudPrev');
+const hudNext = document.getElementById('hudNext');
+const hudPage = document.getElementById('hudPage');
+const hudFs = document.getElementById('hudFs');
+
+const p0Stage = document.getElementById('p0Stage');
+const p0Whisper = document.getElementById('p0Whisper');
+const p0StepBtn = document.getElementById('p0StepBtn');
+let p0Merged = false;
+
+const p1CardsWrap = document.getElementById('p1Cards');
+const p1Cards = document.querySelectorAll('#p1Cards .name-slip');
+const p1StepBtn = document.getElementById('p1StepBtn');
+let p1Focus = -1;
+
+const p2StepBtn = document.getElementById('p2StepBtn');
+let p2Corrected = false;
+
+const oldCard = document.getElementById('oldCard');
+const newCard = document.getElementById('newCard');
+const p3StepBtn = document.getElementById('p3StepBtn');
+let p3Stamped = false;
+
+const p4FlipCard = document.getElementById('p4FlipCard');
+const p4StepBtn = document.getElementById('p4StepBtn');
+let p4Flipped = false;
+
+const scrollCover = document.getElementById('scrollCover');
+const rollerLeft = document.getElementById('rollerLeft');
+const rollerRight = document.getElementById('rollerRight');
+const p5StepBtn = document.getElementById('p5StepBtn');
+let p5Unrolled = false;
+
+const p6Colophon = document.getElementById('p6Colophon');
+const p6StepBtn = document.getElementById('p6StepBtn');
+let p6Sealed = false;
+
+let activeSlide = 'p0';
+
+function setP0(state) {
+  p0Merged = state;
+  slides.p0.classList.toggle('merged', p0Merged);
+  p0Whisper.textContent = p0Merged ? '他们同属一人 —— 按 → 翻开卷宗' : '这三个名字，彼此是什么关系？';
+  p0StepBtn.textContent = p0Merged ? '摊开三枚名刺 · 点击重播' : '收拢名刺 · 落印「同属一人」';
+}
+
+function setP1Focus(idx) {
+  p1Focus = idx;
+  p1CardsWrap.classList.toggle('has-focus', idx >= 0);
+  p1Cards.forEach((c, i) => c.classList.toggle('focused', i === idx));
+  const labels = ['聚焦：壹 · 邓先圣（1 / 4）', '聚焦：贰 · 邓希贤（2 / 4）', '聚焦：叁 · 邓小平（3 / 4）', '聚焦：肆 · 邓斌（4 / 4）'];
+  p1StepBtn.textContent = idx < 0 ? '依次点亮名签（全部展示）' : labels[idx];
+}
+
+function advanceP1() {
+  setP1Focus(p1Focus >= 3 ? -1 : p1Focus + 1);
+}
+
+function setP2(state) {
+  p2Corrected = state;
+  slides.p2.classList.toggle('corrected', p2Corrected);
+  p2StepBtn.textContent = p2Corrected ? '已改名 · 点击还原重播' : '触发：5 岁私塾朱笔改名';
+}
+
+function setP3(state) {
+  p3Stamped = state;
+  slides.p3.classList.toggle('stamped', p3Stamped);
+  if (p3Stamped) {
+    oldCard.classList.remove('shake');
+    void oldCard.offsetWidth;
+    setTimeout(() => oldCard.classList.add('shake'), 170);
+    p3StepBtn.textContent = '已启用「邓小平」· 点击重演';
+  } else {
+    p3StepBtn.textContent = '执行更名：停用「邓希贤」→ 启用「邓小平」';
+  }
+}
+
+function setP4(state) {
+  p4Flipped = state;
+  slides.p4.classList.toggle('flipped', p4Flipped);
+  p4StepBtn.textContent = p4Flipped ? '翻回正面：广西省政府秘书「邓斌」' : '翻开底牌：1929.12.11 百色起义';
+}
+
+function setP5(state) {
+  p5Unrolled = state;
+  slides.p5.classList.toggle('unrolled', p5Unrolled);
+  p5StepBtn.textContent = p5Unrolled ? '合拢族谱卷轴' : '展开族谱卷轴';
+}
+
+function setP6(state) {
+  p6Sealed = state;
+  slides.p6.classList.toggle('sealed', p6Sealed);
+  p6StepBtn.textContent = p6Sealed ? '已落印 · 点击收起重播' : '落印：全卷终';
+}
+
+function switchSlide(id) {
+  activeSlide = id;
+  slideIds.forEach(s => slides[s].classList.toggle('active', s === id));
+  const idx = slideIds.indexOf(id);
+  hudPage.textContent = (idx + 1) + ' / ' + slideIds.length;
+}
+
+function triggerCurrent() {
+  if (activeSlide === 'p0') setP0(!p0Merged);
+  else if (activeSlide === 'p1') advanceP1();
+  else if (activeSlide === 'p2') setP2(!p2Corrected);
+  else if (activeSlide === 'p3') setP3(!p3Stamped);
+  else if (activeSlide === 'p4') setP4(!p4Flipped);
+  else if (activeSlide === 'p5') setP5(!p5Unrolled);
+  else setP6(!p6Sealed);
+}
+
+function resetCurrent() {
+  if (activeSlide === 'p0') setP0(false);
+  else if (activeSlide === 'p1') setP1Focus(-1);
+  else if (activeSlide === 'p2') setP2(false);
+  else if (activeSlide === 'p3') setP3(false);
+  else if (activeSlide === 'p4') setP4(false);
+  else if (activeSlide === 'p5') setP5(false);
+  else setP6(false);
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+hudPrev.addEventListener('click', () => {
+  const i = slideIds.indexOf(activeSlide);
+  if (i > 0) switchSlide(slideIds[i - 1]);
+});
+hudNext.addEventListener('click', () => {
+  const i = slideIds.indexOf(activeSlide);
+  if (i < slideIds.length - 1) switchSlide(slideIds[i + 1]);
+});
+hudFs.addEventListener('click', toggleFullscreen);
+
+p0StepBtn.addEventListener('click', () => setP0(!p0Merged));
+p0Stage.addEventListener('click', () => setP0(!p0Merged));
+p1StepBtn.addEventListener('click', advanceP1);
+p1Cards.forEach(card => {
+  card.addEventListener('click', () => {
+    const idx = Number(card.dataset.idx);
+    setP1Focus(p1Focus === idx ? -1 : idx);
+  });
+});
+
+p2StepBtn.addEventListener('click', () => setP2(!p2Corrected));
+p3StepBtn.addEventListener('click', () => setP3(!p3Stamped));
+oldCard.addEventListener('click', () => setP3(!p3Stamped));
+newCard.addEventListener('click', () => setP3(!p3Stamped));
+p4StepBtn.addEventListener('click', () => setP4(!p4Flipped));
+p4FlipCard.addEventListener('click', () => setP4(!p4Flipped));
+p5StepBtn.addEventListener('click', () => setP5(!p5Unrolled));
+scrollCover.addEventListener('click', () => setP5(true));
+rollerLeft.addEventListener('click', () => setP5(!p5Unrolled));
+rollerRight.addEventListener('click', () => setP5(!p5Unrolled));
+p6StepBtn.addEventListener('click', () => setP6(!p6Sealed));
+p6Colophon.addEventListener('click', () => setP6(!p6Sealed));
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    triggerCurrent();
+  } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+    const i = slideIds.indexOf(activeSlide);
+    if (i < slideIds.length - 1) switchSlide(slideIds[i + 1]);
+  } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+    const i = slideIds.indexOf(activeSlide);
+    if (i > 0) switchSlide(slideIds[i - 1]);
+  } else if (e.key === 'f' || e.key === 'F') {
+    toggleFullscreen();
+  } else if (e.key === 'r' || e.key === 'R') {
+    resetCurrent();
+  }
+});
+
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  const i = slideIds.indexOf(activeSlide);
+  if (dx < -50 && i < slideIds.length - 1) switchSlide(slideIds[i + 1]);
+  else if (dx > 50 && i > 0) switchSlide(slideIds[i - 1]);
+}, { passive: true });
+</script>
+</body>
+</html>
